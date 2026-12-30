@@ -192,6 +192,17 @@ class DiagnosisV2AppTests(unittest.TestCase):
             self.assertFalse(at.file_uploader[0].value)
             self.assertFalse(at.exception)
 
+    def test_corrupt_upload_shows_unreadable_without_inference(self):
+        with patch("core.pipeline.OliveDiagnosisPipeline.diagnose", side_effect=_fake_diagnose) as mocked:
+            at = self._v2(self._app())
+            at.file_uploader[0].set_value(
+                [("bozuk.png", b"not-an-image", "image/png")]
+            ).run()
+            _button(at, "Analiz et").click().run()
+            self.assertIn("Görsel okunamadı", _markdown_text(at))
+            self.assertFalse(at.exception)
+            self.assertEqual(mocked.call_count, 0)
+
     def test_unknown_leaf_card(self):
         with patch("core.pipeline.OliveDiagnosisPipeline.diagnose", side_effect=_unknown_diagnose):
             at = self._v2(self._app())

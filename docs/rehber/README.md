@@ -62,7 +62,7 @@ Tek kaynak `models/onnx/`: `yolov8_zeytin_seg.onnx` (46 MB) ve `efficientnet_cla
 
 ```bash
 PYTHONPATH=src python -m unittest discover -s src/tests -q
-# 56 test; gerçek örnek/ONNX yoksa smoke testi temiz skip eder
+# 57 test; gerçek örnek/ONNX yoksa smoke testi temiz skip eder
 ```
 
 ## Bayraklar

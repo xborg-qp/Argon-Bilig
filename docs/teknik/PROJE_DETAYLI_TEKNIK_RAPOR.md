@@ -63,7 +63,7 @@ Bu repo artık **tek bir ürün hattına** odaklanır:
 - **Harita ve ESP32 varsayılan kapalı:** `enable_map=false`, `enable_esp32=false`. Kapalı özelliklerin arayüz öğeleri ve ağ çağrıları çalışmaz/import edilmez.
 - **Test & Simülasyon ekranı kaldırıldı.** Yerine Ayarlar içinde sade bir **Sistem durumu** özeti (2 ONNX hazır/eksik + aktif sağlayıcı) konuldu.
 - **SHA256 doğrulaması eklenmedi.** Model bütünlüğü `models/onnx/README.md` içinde kayıt altında; çalışma zamanında hash kontrolü yapılmaz (onay dışı).
-- **`models/` eğitim/veri ağacına dokunulmadı.** Yalnızca `models/onnx/` çıkarım için tek kaynak olarak bağlandı.
+- **Eğitim/veri ağacı `training/` altına taşındı.** `models/` yalnızca `models/onnx/` üretim modellerini tutar; eğitim notebook/scriptleri `training/colab/`, veri `training/data/` altındadır.
 
 ---
 
@@ -113,7 +113,7 @@ Bu repo artık **tek bir ürün hattına** odaklanır:
 | Bağımlılıklar | Tek `requirements.txt` + `requirements-seg.txt` | **`requirements.txt` (CPU)** + **`requirements-gpu.txt` (bağımsız GPU)** |
 | Güvenlik | — | `safe_text()` (`html.escape`) tüm dinamik HTML interpolasyonlarında; `primary_index` sözleşmesi; boş disclaimer fallback |
 | Repo ağacı | `seg/v2/`, `datasets/`, `external/`, `runs/`, `notebooks/`, `docs/results/` | Artık yok; eğitim `training/colab/` + `training/data/` altında; `archive/` gitignore, `docs/` ve `validation/` depoda |
-| Test | `app/tests/*` + `seg/v2/tests/*` | `src/tests/` altında **56 test**; ONNX smoke asset/model yoksa temiz skip |
+| Test | `app/tests/*` + `seg/v2/tests/*` | `src/tests/` altında **57 test**; ONNX smoke asset/model yoksa temiz skip |
 
 ---
 
@@ -220,7 +220,7 @@ OpenCV tabanlı saf görüntü fonksiyonları (model oturumu gerektirmez):
   - `initialize_sessions()`: `ensure_models_downloaded()` → `check_execution_providers()` → `ORT_ENABLE_ALL` ile `yolo_session` ve `classifier_session` oluşturur. **İlk `diagnose()` çağrısında** çalışır (lazy).
   - `_preprocess_yolo_tensor()`: 640×640 BGR → `[1,3,640,640]` float32 RGB.
   - `_compute_proto_mask(...)`, `_mask_160_to_original(...)`: 32 katsayı × `[32,160,160]` proto → sigmoid → bbox kırpımı → letterbox geri alma → orijinal çözünürlük.
-  - `_parse_yolo_output(outputs, lbox_meta, lesion_visual_mode)`: `output0 (1,38,8400)` + `output1 (1,32,160,160)` ayrıştırır; yaprak adayları `leaf_confidence`, lezyon karar adayları `lesion_confidence`, **görsel** lezyon adayları `balanced`/`sensitive` eşiğiyle taranır. NMS → alan sıralaması → `max_leaves=5` → `index=1..N`. `lesion_visual_mask` yaprak maskesiyle kesilir (yaprak dışı kırmızı taşma olmaz). `lesion_visual_mode` **yalnızca kırmızı gösterimi** etkiler, karar füzyonunu değiştirmez.
+  - `_parse_yolo_output(outputs, lbox_meta, lesion_visual_mode)`: `output0 (1,38,8400)` + `output1 (1,32,160,160)` ayrıştırır; yaprak adayları `leaf_confidence`, lezyon karar adayları `lesion_confidence`, **görsel** lezyon adayları `balanced`/`sensitive` eşiğiyle taranır. NMS → alan sıralaması → `max_leaves=5` → `index=1..N`. Her yaprak `leaf | lesion | visual` birleşik maskesinin 8 px genişletilmiş bbox'ta `fill_mask_holes()` ile doldurulmasıyla izole edilir; `lesion_visual_mask` yaprak maskesiyle kesilmez. `lesion_visual_mode` **yalnızca kırmızı gösterimi** etkiler, karar füzyonunu değiştirmez.
   - `_execute_efficientnet(isolated_leaf, yolo_res)`: **ham logits** `[1,3]` → numpy softmax → yüzde olasılıklar (`0=healthy, 1=mite, 2=peacock`). YOLO lezyonu ve füzyon eşikleri sağlanırsa `p_peacock = max(p_peacock, lesion_confidence)` ve kalan olasılıklar orantılı yeniden dağıtılır. Kazanan sınıf, güven, `guidance` ve `probabilities` döner.
   - `_no_leaf_result(image)`: yaprak bulunamadığında `type="unknown"` ve boş maskelerle güvenli sonuç.
   - `_classify_leaves(image, yolo_res)`: her yaprak kırpımını ayrı izole edip sınıflandırır; yaprak-bazlı `severity` ve `lesion_confidence` hesaplar (çapraz kirlenme yok).
@@ -312,7 +312,7 @@ Eski rapordaki bu araştırma/veri/değerlendirme ağaçları bu repoda **yoktur
 
 ## 11. Testler ve doğrulama
 
-`src/tests/` altında **56 test** (unittest):
+`src/tests/` altında **57 test** (unittest):
 
 | Dosya | Koruduğu davranış |
 |---|---|
@@ -323,11 +323,16 @@ Eski rapordaki bu araştırma/veri/değerlendirme ağaçları bu repoda **yoktur
 | `test_risk_service.py` | İkili risk kural motoru, ilaç/doz içermeyen çıktı |
 | `test_ui_contract.py` | Sidebar tek seviye menü, `st.tabs` yokluğu, bayrak gating, `safe_text()`, `chilling_hours` kalıcılığı, disclaimer fallback |
 | `test_onnx_smoke.py` | Gerçek ONNX + örnek görsel varsa uçtan uca `diagnose()` sözleşmesi (`primary_index` dahil); varlık yoksa `@unittest.skipUnless` ile temiz skip |
+| `test_leaf_detail.py` | Yaprak kırpımı, overlay ve siyah zemin izolasyon görünümleri |
+| `test_diagnosis_session.py` | Teşhis sonucunun rerun ve yaprak değişiminde korunması (v1) |
+| `test_ui_contract.py` | Sidebar/sürüm seçici sözleşmeleri, `safe_text()`, HTML kaçışı |
+| `test_diagnosis_v2_helpers.py` | v2 olasılık çubukları, meta satırı, model durumu, izole/overlay görünümleri |
+| `test_diagnosis_v2_app.py` | v2 sürüm seçici, 5 fotoğraf sınırı, bozuk yükleme, önbellek, hassas mod, temizleme |
 
-**Doğrulama komutları ve sonuçları (2026-12-22):**
+**Doğrulama komutları ve sonuçları (2026-12-31):**
 ```bash
 PYTHONPATH=src python -m unittest discover -s src/tests -q
-# Ran 56 tests in ~1.7s — OK
+# Ran 57 tests in ~1.8s — OK
 
 bash -n run.sh                                   # OK
 PYTHONPATH=src streamlit run src/app.py --server.headless true --server.port 8501
@@ -361,13 +366,13 @@ Gerçek ONNX duman çalıştırması (yerel `mite_0001_d1.jpg`): 1 yaprak, 1898 
 - Sol sidebar `Teşhis / Rehber / Ayarlar` tek seviye gezinme; üst sekme yok.
 - Yaprak görseli yükleme → YOLOv8-seg yaprak/lezyon maskesi → izolasyon → EfficientNet sınıflandırma → füzyon → birincil yaprak vurgulu sonuç.
 - Çoklu yaprak algılama (NMS + alan sıralama + `max_leaves=5`) ve yaprak bazlı ayrı sınıflandırma.
-- Lezyon overlay yaprak içine kesilir; `balanced` / `sensitive` görsel hassasiyet tercihi kararı değiştirmez.
+- Görsel lezyon maskesi yaprak maskesiyle kesilmez; izolasyon/sınıflandırma deliksiz birleşik maskeyle yapılır. `balanced` / `sensitive` görsel hassasiyet tercihi kararı değiştirmez.
 - Kültürel önlem + yönlendirme + **tek kısa uyarı**; ilaç/doz önerisi yok.
 - Ayarlar: Sistem durumu, görünüm, düzenlenebilir rehber metinleri, çeşit ve biyolojik eşikler + `chilling_hours`, (bayrak açıksa) saha istasyonu.
 - Kapalı bayraklar: harita ve ESP32 arayüzü/importu/ağ çağrıları görünmez.
 - Yeni ONNX modelleri `models/onnx/` tek kaynağından, CWD-bağımsız ve lazy yüklenir.
 - Dinamik HTML `safe_text()` ile kaçışlanır; `primary_index` sözleşmesi ve boş disclaimer fallback'i çalışır.
-- 56 test geçiyor; Streamlit başlatılabiliyor; CPU/GPU bağımlılıkları ayrı.
+- 57 test geçiyor; Streamlit başlatılabiliyor; CPU/GPU bağımlılıkları ayrı.
 
 ---
 
@@ -399,7 +404,7 @@ Gerçek ONNX duman çalıştırması (yerel `mite_0001_d1.jpg`): 1 yaprak, 1898 
 - **Lazy yükleme:** `import core.pipeline` yan etkisiz; ilk analizde model hazırlanır.
 - **Sade, kararlı arayüz:** tek seviye menü, gereksiz debug/benchmark/telemetri metni yok.
 - **Güvenlik:** `safe_text()` ile HTML enjeksiyonu kapandı; kapalı bayraklar fail-closed.
-- **Dağıtım kolaylığı:** saf CPU / ayrı GPU requirements, başlatıcı betikler, 56 test.
+- **Dağıtım kolaylığı:** saf CPU / ayrı GPU requirements, başlatıcı betikler, 57 test.
 
 ### Eksiler
 - Eğitim/veri ağacı (`training/colab`, `training/data`) repoda yerel kalır; model güncellemesi manuel ONNX kopyasına dayanır.
@@ -480,7 +485,7 @@ Streamlit için kısa günlük kullanım notları: [`docs/rehber/README.md`](../
 - `src/core/pipeline.py`, `src/core/cv_engine.py`, `src/core/selection.py`, `src/core/model_downloader.py` — çıkarım hattı.
 - `src/services/risk_service.py`, `weather_service.py`, `esp32_service.py`, `historical_archive_service.py`, `__init__.py` — dış veri/kural servisleri.
 - `src/ui/styles.py`, `tab_diagnosis.py`, `tab_settings.py`, `tab_map.py` (kapalı), `__init__.py` — arayüz.
-- `src/tests/*.py` — 56 test.
+- `src/tests/*.py` — 57 test.
 - `models/onnx/yolov8_zeytin_seg.onnx`, `efficientnet_classifier.onnx`, `README.md` — tek model kaynağı.
 - `README.md`, `requirements.txt`, `requirements-gpu.txt`, `run.sh`, `run.bat`, `.gitignore`.
 
