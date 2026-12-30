@@ -71,7 +71,7 @@ deposundan indirir.
 
 ## Arayüz
 
-| Teşhis ekranı | Ayarlar ekranı |
+| Teşhis örneği | Ayarlar ekranı |
 |---|---|
 | ![Teşhis ekranı: yaprak/lezyon segmentasyonu ve RGB(0, 0, 0) zemin izolasyonu](assets/figures/sekil_2_teshis_ekrani.png) | ![Ayarlar ekranı: tek seviye gezinme, sistem durumu ve yapılandırılabilir ayarlar](assets/figures/sekil_3_ayarlar_arayuzu.png) |
 | *Şekil 2. Uygulama teşhis ekranında yaprak/lezyon segmentasyonu ve RGB(0, 0, 0) zemin izolasyonu.* | *Şekil 3. Tek seviye gezinme, sistem durumu ve yapılandırılabilir ayarlar arayüzü.* |
