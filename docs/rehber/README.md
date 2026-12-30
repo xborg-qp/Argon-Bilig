@@ -42,9 +42,10 @@ $env:PYTHONPATH="src"; streamlit run src/app.py
 
 ## Ekranlar
 
-Sol sidebar tek seviyedir: **Teşhis / Rehber / Ayarlar**.
+Sol sidebar tek seviyedir: **Teşhis / Rehber / Ayarlar**. Altındaki **Arayüz sürümü** seçicisiyle `v1 — Rapor düzeni` (varsayılan) veya `v2 — Gelişmiş görünüm` seçilir.
 
-- **Teşhis:** yaprak görseli yükle → *Analiz et* → yaprak (yeşil) / lezyon (kırmızı) overlay'i, hastalık adı, güven, kültürel önlem, yönlendirme ve tek kısa uyarı. İlk analizde ONNX modelleri yüklenir.
+- **Teşhis (v1 — Rapor düzeni):** yaprak görseli yükle → *Analiz et* → yaprak (yeşil) / lezyon (kırmızı) overlay'i, hastalık adı, güven, kültürel önlem, yönlendirme ve tek kısa uyarı. İlk analizde ONNX modelleri yüklenir.
+- **Teşhis (v2 — Gelişmiş görünüm):** en fazla 5 fotoğrafı birlikte yükle → *Analiz et* → fotoğraf başına sonuç kartı (güven, üç sınıflı olasılık çubukları, lezyon oranı, yaprak güveni, çoklu yaprak listesi), `Boyalı / İzole` görünüm geçişi, Teşhis ekranında hassas lezyon gösterimi onay kutusu ve *Temizle*. Sonuçlar dosya+mod anahtarıyla önbelleğe alınır; görünüm değişimi yeniden analiz tetiklemez.
 - **Rehber:** üç durum için kültürel önlem/yönlendirme kartları, aktif çeşit profili ve ortak uyarı. (`enable_map=true` ise harita buraya eklenir; varsayılan kapalı.)
 - **Ayarlar:**
   - *Sistem durumu:* iki ONNX hazır/eksik + aktif sağlayıcı.
@@ -61,7 +62,7 @@ Tek kaynak `models/onnx/`: `yolov8_zeytin_seg.onnx` (46 MB) ve `efficientnet_cla
 
 ```bash
 PYTHONPATH=src python -m unittest discover -s src/tests -q
-# 32 test; gerçek örnek/ONNX yoksa smoke testi temiz skip eder
+# 56 test; gerçek örnek/ONNX yoksa smoke testi temiz skip eder
 ```
 
 ## Bayraklar

@@ -65,6 +65,24 @@ Betik `PYTHONPATH=src` ayarlayıp `streamlit run src/app.py` başlatır; uygulam
 PYTHONPATH=src streamlit run src/app.py
 ```
 
+## Arayüz sürümleri
+
+Sol kenar çubuğundaki **Arayüz sürümü** seçicisiyle iki görünüm arasında geçilir (varsayılan `v1`):
+
+- **v1 — Rapor düzeni:** Raporun tarif ettiği sade Teşhis / Rehber / Ayarlar akışı (tek görsel, yaprak bazlı detay).
+- **v2 — Gelişmiş görünüm:** En fazla 5 fotoğrafı birlikte yükleme, toplu analiz ve ilerleme, sonuç kartı (olasılık çubukları, lezyon oranı, yaprak listesi), Boyalı/İzole görünüm geçişi ve Teşhis ekranında hızlı hassas mod onay kutusu.
+
+## Klasör düzeni
+
+```text
+src/        Streamlit uygulaması, çıkarım hattı, servisler, testler
+models/     onnx/ (üretim modelleri) — tek model kaynağı
+training/   colab/ (eğitim) + data/ (yerel veri, git dışı)
+validation/ images/, scripts/, results/ (harici saha doğrulama ve hata analizi)
+docs/       rapor/, teknik/, rehber/, superpowers/
+archive/    eski çalışma notları, web prototipi, ara çıktılar (yerel, git dışı)
+```
+
 ## Testler
 
 ```bash

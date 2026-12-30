@@ -113,7 +113,7 @@ Bu repo artık **tek bir ürün hattına** odaklanır:
 | Bağımlılıklar | Tek `requirements.txt` + `requirements-seg.txt` | **`requirements.txt` (CPU)** + **`requirements-gpu.txt` (bağımsız GPU)** |
 | Güvenlik | — | `safe_text()` (`html.escape`) tüm dinamik HTML interpolasyonlarında; `primary_index` sözleşmesi; boş disclaimer fallback |
 | Repo ağacı | `seg/v2/`, `datasets/`, `external/`, `runs/`, `notebooks/`, `docs/results/` | Artık yok; eğitim `training/colab/` + `training/data/` altında; `archive/` gitignore, `docs/` ve `validation/` depoda |
-| Test | `app/tests/*` + `seg/v2/tests/*` | `src/tests/` altında **32 test**; ONNX smoke asset/model yoksa temiz skip |
+| Test | `app/tests/*` + `seg/v2/tests/*` | `src/tests/` altında **56 test**; ONNX smoke asset/model yoksa temiz skip |
 
 ---
 
@@ -262,6 +262,13 @@ Ayarlar sayfası — sade başlık, **Sistem durumu** özeti ve korunan tüm ter
 
 ---
 
+## 5.13 v1/v2 arayüz sürümleri ve düzeltilmiş çekirdek
+
+- Sidebar'daki **Arayüz sürümü** radyosu (`v1` varsayılan, `v2`) yalnızca Teşhis ekranını değiştirir; Rehber ve Ayarlar ortaktır.
+- **v1** (`src/ui/tab_diagnosis.py`): raporun tarif ettiği sade tek-görsel akışı ve yaprak bazlı üçlü görünüm korunur.
+- **v2** (`src/ui/tab_diagnosis_v2.py` + `src/ui/diagnosis_v2_helpers.py`): en fazla 5 fotoğraf, toplu analiz/ilerleme, sonuç kartı (olasılık çubukları, meta satırı, çoklu yaprak listesi), Boyalı/İzole görünüm geçişi, Teşhis'te hızlı hassas mod onay kutusu ve model durumu; `st.tabs` yok, dinamik HTML `safe_text()` ile kaçışlanır.
+- **Çekirdek (`src/core/pipeline.py`)**: her yaprak `leaf | lesion | visual` birleşik maskesinin 8 px genişletilmiş bbox'ta `fill_mask_holes()` ile doldurulmasıyla izole edilir; lezyon güveni ve şiddet bu deliksiz maskeyle hesaplanır; `lesion_visual_mask` `leaf_mask` ile kesilmez. Füzyon şiddet eşiği rapordaki gibi **%0.50** olarak kalır (`_execute_efficientnet` değişmez).
+
 ## 6. `models/onnx/` — tek model kaynağı
 
 | Dosya | Boyut | Sözleşme | SHA256 |
@@ -305,7 +312,7 @@ Eski rapordaki bu araştırma/veri/değerlendirme ağaçları bu repoda **yoktur
 
 ## 11. Testler ve doğrulama
 
-`src/tests/` altında **32 test** (unittest):
+`src/tests/` altında **56 test** (unittest):
 
 | Dosya | Koruduğu davranış |
 |---|---|
@@ -320,7 +327,7 @@ Eski rapordaki bu araştırma/veri/değerlendirme ağaçları bu repoda **yoktur
 **Doğrulama komutları ve sonuçları (2026-12-22):**
 ```bash
 PYTHONPATH=src python -m unittest discover -s src/tests -q
-# Ran 32 tests in 0.928s — OK
+# Ran 56 tests in ~1.7s — OK
 
 bash -n run.sh                                   # OK
 PYTHONPATH=src streamlit run src/app.py --server.headless true --server.port 8501
@@ -360,7 +367,7 @@ Gerçek ONNX duman çalıştırması (yerel `mite_0001_d1.jpg`): 1 yaprak, 1898 
 - Kapalı bayraklar: harita ve ESP32 arayüzü/importu/ağ çağrıları görünmez.
 - Yeni ONNX modelleri `models/onnx/` tek kaynağından, CWD-bağımsız ve lazy yüklenir.
 - Dinamik HTML `safe_text()` ile kaçışlanır; `primary_index` sözleşmesi ve boş disclaimer fallback'i çalışır.
-- 32 test geçiyor; Streamlit başlatılabiliyor; CPU/GPU bağımlılıkları ayrı.
+- 56 test geçiyor; Streamlit başlatılabiliyor; CPU/GPU bağımlılıkları ayrı.
 
 ---
 
@@ -392,7 +399,7 @@ Gerçek ONNX duman çalıştırması (yerel `mite_0001_d1.jpg`): 1 yaprak, 1898 
 - **Lazy yükleme:** `import core.pipeline` yan etkisiz; ilk analizde model hazırlanır.
 - **Sade, kararlı arayüz:** tek seviye menü, gereksiz debug/benchmark/telemetri metni yok.
 - **Güvenlik:** `safe_text()` ile HTML enjeksiyonu kapandı; kapalı bayraklar fail-closed.
-- **Dağıtım kolaylığı:** saf CPU / ayrı GPU requirements, başlatıcı betikler, 32 test.
+- **Dağıtım kolaylığı:** saf CPU / ayrı GPU requirements, başlatıcı betikler, 56 test.
 
 ### Eksiler
 - Eğitim/veri ağacı (`training/colab`, `training/data`) repoda yerel kalır; model güncellemesi manuel ONNX kopyasına dayanır.
@@ -438,7 +445,7 @@ PYTHONPATH=src streamlit run src/app.py
 cat models/onnx/README.md
 ```
 
-Streamlit için kısa günlük kullanım notları: [`docs/rehber/README.md`](README.md).
+Streamlit için kısa günlük kullanım notları: [`docs/rehber/README.md`](../rehber/README.md).
 
 ---
 
@@ -473,7 +480,7 @@ Streamlit için kısa günlük kullanım notları: [`docs/rehber/README.md`](REA
 - `src/core/pipeline.py`, `src/core/cv_engine.py`, `src/core/selection.py`, `src/core/model_downloader.py` — çıkarım hattı.
 - `src/services/risk_service.py`, `weather_service.py`, `esp32_service.py`, `historical_archive_service.py`, `__init__.py` — dış veri/kural servisleri.
 - `src/ui/styles.py`, `tab_diagnosis.py`, `tab_settings.py`, `tab_map.py` (kapalı), `__init__.py` — arayüz.
-- `src/tests/*.py` — 32 test.
+- `src/tests/*.py` — 56 test.
 - `models/onnx/yolov8_zeytin_seg.onnx`, `efficientnet_classifier.onnx`, `README.md` — tek model kaynağı.
 - `README.md`, `requirements.txt`, `requirements-gpu.txt`, `run.sh`, `run.bat`, `.gitignore`.
 
