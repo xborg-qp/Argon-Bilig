@@ -8,13 +8,13 @@ Eski modelin `eski_model_çıktıları/` klasöründeki rapor görsellerine benz
 raporu, `models/onnx/` içindeki yeni ONNX modelleri için test setleri üzerinde üretmek.
 
 ## Kapsam
-- **Çıktı klasörü:** `validation/yeni_model_raporu/`
+- **Çıktı klasörü:** `validation/results/model_evaluation/`
   - `README.md` — kısa Türkçe rapor (özet tablolar + gömülü görseller + yöntem + yeniden üretme komutu)
   - `classifier/` — `classification_report.csv`, `metrics.json`, `confusion_matrix.png`,
     `confusion_matrix_normalized.png`, `pr_curve.png`, `f1_curve.png`
   - `segmentation/` — `segmentation_metrics.csv`, `metrics.json`, `box_*`/`mask_*` PR-F1-P-R eğrileri
     (8 PNG), `confusion_matrix.png`, `confusion_matrix_normalized.png`
-- **Üretici script:** `validation/scripts/yeni_model_raporu.py` (tek komutla tüm çıktıları üretir)
+- **Üretici script:** `validation/scripts/model_evaluation.py` (tek komutla tüm çıktıları üretir)
 - **Saf metrik yardımcıları:** `src/core/model_eval.py` + `src/tests/test_model_eval.py`
 - **Referans:** `eski_model_çıktıları/` → `archive/eski_model_çıktıları/` (git dışı arşiv; yeni çıktılar depoda izlenir)
 - Eski rapordaki sayısal özet (sınıflandırıcı accuracy 0.9928 / 691 örnek; segmentasyon son epoch

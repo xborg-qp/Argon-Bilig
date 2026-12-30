@@ -61,7 +61,7 @@ Tek kaynak `models/onnx/`: `yolov8_zeytin_seg.onnx` (46 MB) ve `efficientnet_cla
 ## Değerlendirme raporu
 
 Yeni modellerin test seti metrikleri, karışıklık matrisleri ve PR/F1 eğrileri:
-[`validation/yeni_model_raporu/README.md`](../../validation/yeni_model_raporu/README.md)
+[`validation/results/model_evaluation/README.md`](../../validation/results/model_evaluation/README.md)
 
 ## Test
 

@@ -1,9 +1,9 @@
 """Yeni ONNX modelleri test setleri uzerinde degerlendirir; gorsel + Markdown rapor uretir.
 
 Kullanim:
-    PYTHONPATH=src .venv/bin/python validation/scripts/yeni_model_raporu.py
+    PYTHONPATH=src .venv/bin/python validation/scripts/model_evaluation.py
 
-Cikti: validation/yeni_model_raporu/{README.md,classifier/,segmentation/}
+Cikti: validation/results/model_evaluation/{README.md,classifier/,segmentation/}
 """
 
 from __future__ import annotations
@@ -140,6 +140,86 @@ def plot_confusion_matrix(cm, labels, title: str, path: Path, normalize: bool = 
     img.save(path)
 
 
+
+
+def save_tile_grid(tiles, title: str, path: Path, cols: int = 4, tile_w: int = 400, tile_h: int = 300) -> None:
+    """tiles: [(PIL.Image, caption, color_or_None), ...] -> tek JPEG ızgara."""
+    import math
+    pad, header, title_h = 8, 26, 44
+    rows = max(1, math.ceil(len(tiles) / cols))
+    width = cols * tile_w + (cols + 1) * pad
+    height = title_h + rows * (tile_h + header) + (rows + 1) * pad
+    canvas = Image.new("RGB", (width, height), "white")
+    draw = ImageDraw.Draw(canvas)
+    draw.text((pad, 8), title, fill=(20, 20, 20), font=_font(22, True))
+    for idx, (tile, caption, color) in enumerate(tiles):
+        r, c = divmod(idx, cols)
+        x = pad + c * (tile_w + pad)
+        y = title_h + pad + r * (tile_h + header + pad)
+        canvas.paste(tile.resize((tile_w, tile_h)), (x, y))
+        draw.rectangle([x, y + tile_h, x + tile_w, y + tile_h + header], fill=(245, 245, 245), outline=(205, 205, 205))
+        draw.text((x + 6, y + tile_h + 4), caption, fill=color or (25, 25, 25), font=_font(14, True))
+    canvas.save(path, quality=92)
+
+
+def _sample_rows(rows: list[dict], count: int, seed: int) -> list[dict]:
+    if not rows:
+        return []
+    rng = np.random.default_rng(seed)
+    indices = sorted(rng.choice(len(rows), size=min(count, len(rows)), replace=False).tolist())
+    return [rows[i] for i in indices]
+
+
+def _classifier_batch_tiles(rows, data_dir, probs=None, y_pred=None):
+    tiles = []
+    for i, row in enumerate(rows):
+        filename = row.get("isolated_filename") or row["new_filename"]
+        path = data_dir / filename
+        if not path.is_file():
+            raise FileNotFoundError(f"Sınıflandırma görseli yok: {path}")
+        img = cv2.imread(str(path), cv2.IMREAD_COLOR)
+        if img is None:
+            raise ValueError(f"Görsel okunamadı: {path}")
+        tile = Image.fromarray(cv2.cvtColor(cv2.resize(img, (224, 224)), cv2.COLOR_BGR2RGB))
+        true_cls = row["class"]
+        caption = f"gerçek: {CLASS_LABELS[true_cls]}"
+        color = None
+        if probs is not None and y_pred is not None:
+            pred_idx = int(y_pred[i])
+            ok = CLASS_NAMES[pred_idx] == true_cls
+            caption += f" | tahmin: {CLASS_LABELS[CLASS_NAMES[pred_idx]]} %{float(probs[i][pred_idx]) * 100:.0f}"
+            color = (16, 140, 70) if ok else (200, 40, 40)
+        tiles.append((tile, caption, color))
+    return tiles
+
+
+def _predict_classifier_rows(session, input_name: str, rows, data_dir: Path):
+    y_true, y_pred, probs_parts = [], [], []
+    for start in range(0, len(rows), 16):
+        batch = rows[start:start + 16]
+        tensors = []
+        for row in batch:
+            filename = row.get("isolated_filename") or row["new_filename"]
+            path = data_dir / filename
+            if not path.is_file():
+                raise FileNotFoundError(f"Sınıflandırma görseli yok: {path}")
+            image = cv2.imread(str(path), cv2.IMREAD_COLOR)
+            if image is None:
+                raise ValueError(f"Görsel okunamadı: {path}")
+            cls = row.get("class", "")
+            if cls not in CLASS_NAMES:
+                raise ValueError(f"Bilinmeyen sınıf {cls!r}: {path}")
+            y_true.append(CLASS_NAMES.index(cls))
+            tensors.append(preprocess_for_classifier(image, 224)[0])
+        logits = session.run(None, {input_name: np.stack(tensors).astype(np.float32)})[0]
+        exp = np.exp(logits - logits.max(axis=1, keepdims=True))
+        probs = exp / exp.sum(axis=1, keepdims=True)
+        probs_parts.append(probs)
+        y_pred.extend(np.argmax(probs, axis=1).tolist())
+    probs_arr = np.concatenate(probs_parts, axis=0) if probs_parts else np.zeros((0, len(CLASS_NAMES)))
+    return np.asarray(y_true, dtype=int), np.asarray(y_pred, dtype=int), probs_arr
+
+
 # ------------------------------ Sınıflandırıcı ------------------------------
 
 
@@ -159,42 +239,15 @@ def evaluate_classifier(models_dir: Path, data_dir: Path, out_dir: Path) -> dict
     if not model_path.is_file():
         raise FileNotFoundError(f"Model yok: {model_path}")
     with manifest.open(newline="", encoding="utf-8") as handle:
-        rows = [r for r in csv.DictReader(handle) if r.get("split") == "test"]
+        all_rows = list(csv.DictReader(handle))
+    rows = [r for r in all_rows if r.get("split") == "test"]
     if not rows:
         raise ValueError("classification_manifest.csv içinde test split'i boş.")
 
     session = ort.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])
     input_name = session.get_inputs()[0].name
 
-    y_true: list[int] = []
-    y_pred: list[int] = []
-    probs_all: list[np.ndarray] = []
-    batch_size = 16
-    for start in range(0, len(rows), batch_size):
-        batch = rows[start:start + batch_size]
-        tensors = []
-        for row in batch:
-            filename = row.get("isolated_filename") or row["new_filename"]
-            path = data_dir / filename
-            if not path.is_file():
-                raise FileNotFoundError(f"Sınıflandırma görseli yok: {path}")
-            image = cv2.imread(str(path), cv2.IMREAD_COLOR)
-            if image is None:
-                raise ValueError(f"Görsel okunamadı: {path}")
-            cls = row.get("class", "")
-            if cls not in CLASS_NAMES:
-                raise ValueError(f"Bilinmeyen sınıf {cls!r}: {path}")
-            y_true.append(CLASS_NAMES.index(cls))
-            tensors.append(preprocess_for_classifier(image, 224)[0])
-        logits = session.run(None, {input_name: np.stack(tensors).astype(np.float32)})[0]
-        exp = np.exp(logits - logits.max(axis=1, keepdims=True))
-        probs = exp / exp.sum(axis=1, keepdims=True)
-        probs_all.append(probs)
-        y_pred.extend(np.argmax(probs, axis=1).tolist())
-
-    yt = np.asarray(y_true, dtype=int)
-    yp = np.asarray(y_pred, dtype=int)
-    probs_arr = np.concatenate(probs_all, axis=0)
+    yt, yp, probs_arr = _predict_classifier_rows(session, input_name, rows, data_dir)
     metrics = classification_metrics(yt, yp, len(CLASS_NAMES))
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -231,6 +284,28 @@ def evaluate_classifier(models_dir: Path, data_dir: Path, out_dir: Path) -> dict
     f1_series.append(("Ortalama", thresholds_asc, np.mean(mean_f1, axis=0), "#111111", 4))
     plot_curves(pr_series, "Recall", "Precision", "Sınıflandırıcı — Precision-Recall", out_dir / "pr_curve.png")
     plot_curves(f1_series, "Güven eşiği", "F1", "Sınıflandırıcı — F1-Güven", out_dir / "f1_curve.png")
+
+    train_rows = _sample_rows([r for r in all_rows if r.get("split") == "train"], 16, 42)
+    val_rows = _sample_rows([r for r in all_rows if r.get("split") == "val"], 16, 43)
+    # test probs/yp aligned with `rows`; sample indices relative to rows
+    rng = np.random.default_rng(44)
+    test_idx = sorted(rng.choice(len(rows), size=min(16, len(rows)), replace=False).tolist())
+    test_probs_s = probs_arr[test_idx]
+    test_pred_s = yp[test_idx]
+    val_true, val_pred, val_probs = _predict_classifier_rows(session, input_name, val_rows, data_dir)
+    save_tile_grid(
+        _classifier_batch_tiles(train_rows, data_dir), "Sınıflandırıcı — Eğitim örnekleri (train_batch0)",
+        out_dir / "train_batch0.jpg", cols=4, tile_w=224, tile_h=224,
+    )
+    save_tile_grid(
+        _classifier_batch_tiles(val_rows, data_dir, val_probs, val_pred), "Sınıflandırıcı — Doğrulama tahminleri (val_batch0_pred)",
+        out_dir / "val_batch0_pred.jpg", cols=4, tile_w=224, tile_h=224,
+    )
+    save_tile_grid(
+        _classifier_batch_tiles([rows[i] for i in test_idx], data_dir, test_probs_s, test_pred_s),
+        "Sınıflandırıcı — Test tahminleri (test_batch0_pred)",
+        out_dir / "test_batch0_pred.jpg", cols=4, tile_w=224, tile_h=224,
+    )
 
     payload = _jsonable({
         "model": model_path.name,
@@ -312,6 +387,36 @@ def _load_gt_labels(label_path: Path, width: int, height: int) -> list[dict]:
             "mask": mask.astype(bool),
         })
     return items
+
+
+def _seg_overlay_tile(image: np.ndarray, gt_items=None, preds=None, tile_w: int = 400, tile_h: int = 300) -> Image.Image:
+    base = cv2.resize(image, (tile_w, tile_h))
+    layer = base.astype(np.float32)
+    contours = []
+    for cls_idx, color in ((0, (94, 197, 34)), (1, (40, 40, 230))):
+        if preds is None:
+            masks = [g["mask"] for g in (gt_items or []) if g["class"] == cls_idx]
+        else:
+            masks = [p["mask"] for p in preds.get(cls_idx, []) if p["score"] >= CONF_THR]
+        for mask in masks:
+            m = cv2.resize(mask.astype(np.uint8), (tile_w, tile_h), interpolation=cv2.INTER_NEAREST) > 0
+            layer[m] = layer[m] * 0.65 + np.asarray(color, dtype=np.float32) * 0.35
+            contours.append((m.astype(np.uint8) * 255, color))
+    out = np.clip(layer, 0, 255).astype(np.uint8)
+    for cmask, color in contours:
+        cnts, _ = cv2.findContours(cmask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        cv2.drawContours(out, cnts, -1, color, 2)
+    return Image.fromarray(cv2.cvtColor(out, cv2.COLOR_BGR2RGB))
+
+
+def _seg_caption(gt_items=None, preds=None) -> str:
+    if preds is None:
+        n0 = sum(1 for g in (gt_items or []) if g["class"] == 0)
+        n1 = sum(1 for g in (gt_items or []) if g["class"] == 1)
+        return f"GT: Yaprak {n0}, Lezyon {n1}"
+    n0 = sum(1 for p in preds.get(0, []) if p["score"] >= CONF_THR)
+    n1 = sum(1 for p in preds.get(1, []) if p["score"] >= CONF_THR)
+    return f"Tahmin: Yaprak {n0}, Lezyon {n1}"
 
 
 def _decode_seg_image(session, input_name: str, image: np.ndarray) -> tuple[dict, dict]:
@@ -512,6 +617,50 @@ def evaluate_segmentation(models_dir: Path, data_dir: Path, out_dir: Path) -> di
         plot_curves(p_series, "Güven eşiği", "Precision", f"Segmentasyon ({prefix}) — Precision-Güven", out_dir / f"{prefix}_p_curve.png")
         plot_curves(r_series, "Güven eşiği", "Recall", f"Segmentasyon ({prefix}) — Recall-Güven", out_dir / f"{prefix}_r_curve.png")
 
+    # Örnek yaprak ızgaraları (train_batch0 / test_batch0-1 etiket ve tahmin)
+    rng = np.random.default_rng(45)
+    test_sample = sorted(rng.choice(len(image_paths), size=min(32, len(image_paths)), replace=False).tolist())
+    test_subsets = [test_sample[:16], test_sample[16:32]]
+    for batch_idx, subset in enumerate(test_subsets):
+        if not subset:
+            continue
+        label_tiles, pred_tiles = [], []
+        for idx in subset:
+            image_path = image_paths[idx]
+            image = cv2.imread(str(image_path), cv2.IMREAD_COLOR)
+            if image is None:
+                raise ValueError(f"Görsel okunamadı: {image_path}")
+            h, w = image.shape[:2]
+            gt_items = _load_gt_labels(labels_dir / f"{image_path.stem}.txt", w, h)
+            preds, _ = _decode_seg_image(session, input_name, image)
+            label_tiles.append((_seg_overlay_tile(image, gt_items=gt_items), _seg_caption(gt_items=gt_items), None))
+            pred_tiles.append((_seg_overlay_tile(image, preds=preds), _seg_caption(preds=preds), None))
+        save_tile_grid(
+            label_tiles, f"Segmentasyon — Test Batch {batch_idx} Etiketler (test_batch{batch_idx}_labels)",
+            out_dir / f"test_batch{batch_idx}_labels.jpg",
+        )
+        save_tile_grid(
+            pred_tiles, f"Segmentasyon — Test Batch {batch_idx} Tahminler (test_batch{batch_idx}_pred)",
+            out_dir / f"test_batch{batch_idx}_pred.jpg",
+        )
+
+    train_root = data_dir / "train"
+    train_image_paths = sorted(
+        p for p in (train_root / "images").glob("*") if p.suffix.lower() in (".jpg", ".jpeg", ".png")
+    )
+    if train_image_paths:
+        pick = sorted(rng.choice(len(train_image_paths), size=min(16, len(train_image_paths)), replace=False).tolist())
+        tiles = []
+        for idx in pick:
+            image_path = train_image_paths[idx]
+            image = cv2.imread(str(image_path), cv2.IMREAD_COLOR)
+            if image is None:
+                raise ValueError(f"Görsel okunamadı: {image_path}")
+            h, w = image.shape[:2]
+            gt_items = _load_gt_labels(train_root / "labels" / f"{image_path.stem}.txt", w, h)
+            tiles.append((_seg_overlay_tile(image, gt_items=gt_items), _seg_caption(gt_items=gt_items), None))
+        save_tile_grid(tiles, "Segmentasyon — Eğitim Örnekleri (train_batch0_labels)", out_dir / "train_batch0_labels.jpg")
+
     payload = _jsonable({
         "model": model_path.name,
         "test_images": len(image_paths),
@@ -546,7 +695,7 @@ def write_report(root_out: Path, clf: dict, seg: dict) -> None:
                 f"{row['f1']:.3f} | {row['ap50']:.3f} | {row['ap50_95']:.3f} | {row['support']} |"
             )
     seg_rows = "\n".join(seg_rows)
-    text = f"""# Yeni Model Değerlendirme Raporu
+    text = f"""# Model Değerlendirme Raporu
 
 **Tarih:** 2026-12-31  
 **Değerlendirilen modeller:** `models/onnx/efficientnet_classifier.onnx` (EfficientNet-B0),
@@ -575,6 +724,12 @@ Weighted precision {clf['weighted_precision']:.4f} · weighted recall {clf['weig
 ![Sınıflandırıcı PR eğrisi](classifier/pr_curve.png)
 ![Sınıflandırıcı F1 eğrisi](classifier/f1_curve.png)
 
+Örnek yaprak ızgaraları (`train_batch0.jpg`, `val_batch0_pred.jpg`, `test_batch0_pred.jpg`):
+
+![Sınıflandırıcı eğitim örnekleri](classifier/train_batch0.jpg)
+![Sınıflandırıcı doğrulama tahminleri](classifier/val_batch0_pred.jpg)
+![Sınıflandırıcı test tahminleri](classifier/test_batch0_pred.jpg)
+
 Ayrıntı: [`classifier/classification_report.csv`](classifier/classification_report.csv), [`classifier/metrics.json`](classifier/metrics.json)
 
 ## Segmentasyon — YOLOv8s-seg
@@ -596,6 +751,14 @@ Güven eşiği: {seg['confidence_threshold']} (P/R/F1), NMS IoU: {seg['nms_iou']
 ![Segmentasyon mask R](segmentation/mask_r_curve.png)
 ![Segmentasyon karışıklık matrisi](segmentation/confusion_matrix.png)
 ![Segmentasyon normalize karışıklık matrisi](segmentation/confusion_matrix_normalized.png)
+
+Örnek yaprak ızgaraları (`train_batch0_labels.jpg`, `test_batch0-1_labels/pred.jpg`):
+
+![Segmentasyon eğitim etiketleri](segmentation/train_batch0_labels.jpg)
+![Segmentasyon test batch 0 etiketler](segmentation/test_batch0_labels.jpg)
+![Segmentasyon test batch 0 tahminler](segmentation/test_batch0_pred.jpg)
+![Segmentasyon test batch 1 etiketler](segmentation/test_batch1_labels.jpg)
+![Segmentasyon test batch 1 tahminler](segmentation/test_batch1_pred.jpg)
 
 Ayrıntı: [`segmentation/segmentation_metrics.csv`](segmentation/segmentation_metrics.csv), [`segmentation/metrics.json`](segmentation/metrics.json)
 
@@ -622,7 +785,7 @@ Eski model çıktılarındaki özet (farklı değerlendirme kümeleri; birebir k
 ## Yeniden üretme
 
 ```bash
-PYTHONPATH=src .venv/bin/python validation/scripts/yeni_model_raporu.py
+PYTHONPATH=src .venv/bin/python validation/scripts/model_evaluation.py
 ```
 """
     (root_out / "README.md").write_text(text, encoding="utf-8")
@@ -632,7 +795,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--models-dir", type=Path, default=ROOT / "models" / "onnx")
     parser.add_argument("--data-dir", type=Path, default=ROOT / "training" / "data")
-    parser.add_argument("--out", type=Path, default=ROOT / "validation" / "yeni_model_raporu")
+    parser.add_argument("--out", type=Path, default=ROOT / "validation" / "results" / "model_evaluation")
     args = parser.parse_args()
 
     out_root = args.out.resolve()

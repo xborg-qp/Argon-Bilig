@@ -1,4 +1,4 @@
-# Yeni Model Değerlendirme Raporu
+# Model Değerlendirme Raporu
 
 **Tarih:** 2026-12-31  
 **Değerlendirilen modeller:** `models/onnx/efficientnet_classifier.onnx` (EfficientNet-B0),
@@ -29,6 +29,12 @@ Weighted precision 0.9697 · weighted recall 0.9694 · weighted F1 0.9693.
 ![Sınıflandırıcı PR eğrisi](classifier/pr_curve.png)
 ![Sınıflandırıcı F1 eğrisi](classifier/f1_curve.png)
 
+Örnek yaprak ızgaraları (`train_batch0.jpg`, `val_batch0_pred.jpg`, `test_batch0_pred.jpg`):
+
+![Sınıflandırıcı eğitim örnekleri](classifier/train_batch0.jpg)
+![Sınıflandırıcı doğrulama tahminleri](classifier/val_batch0_pred.jpg)
+![Sınıflandırıcı test tahminleri](classifier/test_batch0_pred.jpg)
+
 Ayrıntı: [`classifier/classification_report.csv`](classifier/classification_report.csv), [`classifier/metrics.json`](classifier/metrics.json)
 
 ## Segmentasyon — YOLOv8s-seg
@@ -53,6 +59,14 @@ Güven eşiği: 0.25 (P/R/F1), NMS IoU: 0.7; AP için güven alt sınırı 0.001
 ![Segmentasyon mask R](segmentation/mask_r_curve.png)
 ![Segmentasyon karışıklık matrisi](segmentation/confusion_matrix.png)
 ![Segmentasyon normalize karışıklık matrisi](segmentation/confusion_matrix_normalized.png)
+
+Örnek yaprak ızgaraları (`train_batch0_labels.jpg`, `test_batch0-1_labels/pred.jpg`):
+
+![Segmentasyon eğitim etiketleri](segmentation/train_batch0_labels.jpg)
+![Segmentasyon test batch 0 etiketler](segmentation/test_batch0_labels.jpg)
+![Segmentasyon test batch 0 tahminler](segmentation/test_batch0_pred.jpg)
+![Segmentasyon test batch 1 etiketler](segmentation/test_batch1_labels.jpg)
+![Segmentasyon test batch 1 tahminler](segmentation/test_batch1_pred.jpg)
 
 Ayrıntı: [`segmentation/segmentation_metrics.csv`](segmentation/segmentation_metrics.csv), [`segmentation/metrics.json`](segmentation/metrics.json)
 
@@ -79,5 +93,5 @@ Eski model çıktılarındaki özet (farklı değerlendirme kümeleri; birebir k
 ## Yeniden üretme
 
 ```bash
-PYTHONPATH=src .venv/bin/python validation/scripts/yeni_model_raporu.py
+PYTHONPATH=src .venv/bin/python validation/scripts/model_evaluation.py
 ```

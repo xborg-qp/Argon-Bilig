@@ -86,7 +86,7 @@ archive/    eski çalışma notları, web prototipi, ara çıktılar (yerel, git
 ## Değerlendirme raporu
 
 Yeni ONNX modellerinin test seti sonuçları, eski rapora benzer görseller ve özet:
-[`validation/yeni_model_raporu/README.md`](validation/yeni_model_raporu/README.md)
+[`validation/results/model_evaluation/README.md`](validation/results/model_evaluation/README.md)
 
 ## Testler
 

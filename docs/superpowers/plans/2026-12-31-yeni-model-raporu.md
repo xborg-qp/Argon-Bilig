@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Yeni ONNX modellerini test setleri üzerinde değerlendirip `validation/yeni_model_raporu/` altında eski rapora benzer görseller + kısa bir Markdown rapor üretmek.
+**Goal:** Yeni ONNX modellerini test setleri üzerinde değerlendirip `validation/results/model_evaluation/` altında eski rapora benzer görseller + kısa bir Markdown rapor üretmek.
 
-**Architecture:** Saf metrik hesapları `src/core/model_eval.py` içinde (birim testli); tek üretici script `validation/scripts/yeni_model_raporu.py`; çıktılar `validation/yeni_model_raporu/{classifier,segmentation}/` + `README.md`. Grafikler Pillow ile çizilir (matplotlib yok).
+**Architecture:** Saf metrik hesapları `src/core/model_eval.py` içinde (birim testli); tek üretici script `validation/scripts/model_evaluation.py`; çıktılar `validation/results/model_evaluation/{classifier,segmentation}/` + `README.md`. Grafikler Pillow ile çizilir (matplotlib yok).
 
 **Tech Stack:** Python 3.14 `.venv`, numpy, OpenCV, onnxruntime, Pillow, unittest.
 
@@ -16,7 +16,7 @@
 - Sınıf sırası: sınıflandırıcı `healthy, mite, peacock`; segmentasyon `leaf, lesion` (0,1).
 - Test splitleri: classification manifest `split == "test"` (718), segmentation `test/` (191).
 - `eski_model_çıktıları/` → `archive/eski_model_çıktıları/` (git dışı).
-- Çıktılar tek komutla yeniden üretilebilir: `PYTHONPATH=src .venv/bin/python validation/scripts/yeni_model_raporu.py`.
+- Çıktılar tek komutla yeniden üretilebilir: `PYTHONPATH=src .venv/bin/python validation/scripts/model_evaluation.py`.
 - Grafiklerde Türkçe karakterler DejaVuSans ile; metinlerde `safe_text` gerekmez (statik rapor).
 
 ## Review Focus
@@ -51,20 +51,20 @@
 
 ### Task 2: Değerlendirme + grafik + rapor scripti
 
-**Files:** Create `validation/scripts/yeni_model_raporu.py`; Move `eski_model_çıktıları/` → `archive/eski_model_çıktıları/`; Generate `validation/yeni_model_raporu/**`
+**Files:** Create `validation/scripts/model_evaluation.py`; Move `eski_model_çıktıları/` → `archive/eski_model_çıktıları/`; Generate `validation/results/model_evaluation/**`
 
 **Interfaces:**
 - Consumes: Task 1 helpers; `core.cv_engine.preprocess_for_classifier`; `core.cv_engine.letterbox_image`.
-- Produces: `validation/yeni_model_raporu/README.md`, `classifier/{classification_report.csv,metrics.json,confusion_matrix.png,confusion_matrix_normalized.png,pr_curve.png,f1_curve.png}`, `segmentation/{segmentation_metrics.csv,metrics.json,box_pr_curve.png,mask_pr_curve.png,box_f1_curve.png,mask_f1_curve.png,box_p_curve.png,box_r_curve.png,mask_p_curve.png,mask_r_curve.png,confusion_matrix.png,confusion_matrix_normalized.png}`.
+- Produces: `validation/results/model_evaluation/README.md`, `classifier/{classification_report.csv,metrics.json,confusion_matrix.png,confusion_matrix_normalized.png,pr_curve.png,f1_curve.png}`, `segmentation/{segmentation_metrics.csv,metrics.json,box_pr_curve.png,mask_pr_curve.png,box_f1_curve.png,mask_f1_curve.png,box_p_curve.png,box_r_curve.png,mask_p_curve.png,mask_r_curve.png,confusion_matrix.png,confusion_matrix_normalized.png}`.
 
 - [ ] **Step 1: Eski klasörü arşive taşı:** `mkdir -p archive && mv eski_model_çıktıları archive/eski_model_çıktıları` (git dışı).
-- [ ] **Step 2: Script iskeleti + veri yükleme:** repo kökü `Path(__file__).resolve().parents[2]`; CLI `--out` (varsayılan `validation/yeni_model_raporu`); `--models-dir` (varsayılan `models/onnx`). Veri yoksa `FileNotFoundError` ile net mesaj.
+- [ ] **Step 2: Script iskeleti + veri yükleme:** repo kökü `Path(__file__).resolve().parents[2]`; CLI `--out` (varsayılan `validation/results/model_evaluation`); `--models-dir` (varsayılan `models/onnx`). Veri yoksa `FileNotFoundError` ile net mesaj.
 - [ ] **Step 3: Sınıflandırma değerlendirmesi:** manifest `split=="test"` (718) satırları; görsel `isolated_filename or new_filename`; preprocessing `preprocess_for_classifier`; ONNX batch 16; `softmax`; confusion matrix + `classification_metrics`; `classification_report.csv` (eski format: `,precision,recall,f1-score,support` + accuracy/macro/weighted satırları); `metrics.json`; görseller `confusion_matrix*.png`, `pr_curve.png` (sınıf başına one-vs-rest + ortalama), `f1_curve.png`.
 - [ ] **Step 4: Segmentasyon değerlendirmesi:** test 191 görsel/etiket; `letterbox_image(..., 640)` → ONNX `images` çıkışları; tüm adaylar için skor `max(leaf, lesion) > 0.001`, sınıf başına kutu NMS IoU `0.70`, max 300; proto maske `sigmoid(coeffs·proto)>0.5` + kutu bbox → orijinal boyut; GT poligonlarından maske+bbox. Box ve mask IoU eşleştirme, IoU eşikleri `0.50:0.05:0.95`, sınıf bazlı AP → `mAP50`, `mAP50-95`; conf `0.25`/IoU `0.50`'de P/R/F1; piksel düzeyinde 3×3 confusion matrix (arka plan/leaf/lesion); eğriler (box/mask × PR, F1, P, R); `segmentation_metrics.csv` + `metrics.json`.
 - [ ] **Step 5: Grafik çizimi (Pillow):** `plot_curves(series, xlabel, ylabel, title, path)` ve `plot_confusion_matrix(cm, labels, title, path, normalize)`; `ImageFont.truetype("/usr/share/fonts/TTF/DejaVuSans.ttf", size)` (yoksa `load_default`); 1200×720 grafik, beyaz zemin, grid, renkli çizgiler + lejant; DejaVuSans Türkçe destekler.
 - [ ] **Step 6: `README.md` raporu üret:** başlık/tarih; model dosya adları; test kümesi sayıları; özet tablolar (sınıflandırma accuracy/macro F1 + sınıf P/R/F1; segmentasyon box/mask mAP50/mAP50-95 + sınıf P/R/F1); gömülü görseller (`![...](classifier/confusion_matrix.png)` vb.); eski rapor referans tablosu (accuracy 0.9928 / 691; son epoch mAP50 0.900/0.901, mAP50-95 0.730/0.727 — farklı kümeler, birebir kıyas değil notu); yöntem (conf 0.001/NMS 0.7, confusion conf 0.25, CPU ONNX) ve yeniden üretme komutu.
-- [ ] **Step 7: Scripti çalıştır:** `PYTHONPATH=src .venv/bin/python validation/scripts/yeni_model_raporu.py` → tüm dosyalar oluşur; `README.md` ve `metrics.json` değerleri kontrol edilir (NaN yok, makul aralık 0–1); görsel dosyalarının boyutları > 5 KB.
-- [ ] **Step 8: Commit:** `git add validation/scripts/yeni_model_raporu.py validation/yeni_model_raporu && git commit -m "Yeni modeller icin test degerlendirme raporu ve gorselleri"`
+- [ ] **Step 7: Scripti çalıştır:** `PYTHONPATH=src .venv/bin/python validation/scripts/model_evaluation.py` → tüm dosyalar oluşur; `README.md` ve `metrics.json` değerleri kontrol edilir (NaN yok, makul aralık 0–1); görsel dosyalarının boyutları > 5 KB.
+- [ ] **Step 8: Commit:** `git add validation/scripts/model_evaluation.py validation/results/model_evaluation && git commit -m "Yeni modeller icin test degerlendirme raporu ve gorselleri"`
 
 ---
 
@@ -72,6 +72,6 @@
 
 **Files:** Modify `README.md`, `docs/rehber/README.md` (kısa bağlantı)
 
-- [ ] **Step 1:** Kök `README.md` ve `docs/rehber/README.md`'ye "Yeni model değerlendirme raporu: `validation/yeni_model_raporu/README.md`" bağlantısı ekle.
+- [ ] **Step 1:** Kök `README.md` ve `docs/rehber/README.md`'ye "Yeni model değerlendirme raporu: `validation/results/model_evaluation/README.md`" bağlantısı ekle.
 - [ ] **Step 2:** `PYTHONPATH=src .venv/bin/python -m unittest discover -s src/tests -q` → tüm testler OK (gerçek sayıyı kaydet); `bash -n run.sh`; `git status --short` temiz; rapor PDF değişmemiş (`git log --oneline -- docs/rapor/` sadece taşıma commit'i).
 - [ ] **Step 3: Commit:** `git add README.md docs/rehber/README.md && git commit -m "Yeni model degerlendirme raporu baglantisini ekle"`
