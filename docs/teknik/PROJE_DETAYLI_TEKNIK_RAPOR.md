@@ -1,13 +1,19 @@
 # Argon-Bilig — Detaylı Teknik Proje Raporu (Güncel Durum)
 
 **Tarih:** 2026-12-22  
-**Repo:** `/home/joqert/Projects/Argon-Bilig`  
+**Repo:** yerel kök (yeni ağaç; bkz. 2026-12-31 klasör taşıma notu)  
 **Son commit:** `e5a9764 Son inceleme duzeltmeleri: HTML kacisi, chilling_hours, smoke skip, README`  
-**Önceki rapor:** 2026-12-20 tarihli `docs/PROJE_DETAYLI_TEKNIK_RAPOR.md` (eski `app/` + `seg/v2/` + `datasets/` + `external/` düzeni)
+**Önceki rapor:** 2026-12-20 tarihli `docs/teknik/PROJE_DETAYLI_TEKNIK_RAPOR.md` (eski `app/` + `seg/v2/` + `datasets/` + `external/` düzeni)
+
+> **2026-12-31 klasör taşıma notu:** Proje rapor eksenli yeni ağaca taşındı: `src/`, `models/onnx/`,
+> `training/{colab,data}/`, `validation/{images,scripts,results}/`, `docs/{rapor,teknik,rehber}/`,
+> `archive/` (yerel arşiv, git dışı) ve `training/data/` (git dışı). Bu belgedeki tarihsel
+> ölçüm/commit anlatımı korunmuştur; güncel kurulum ve komutlar kök `README.md` ile
+> `docs/rehber/README.md` içindedir.
 
 Bu rapor, **mevcut** repodaki her klasörü ve dosyayı tek tek ele alır; kodun ne yaptığını ve **neden böyle yazıldığını** açıklar. Eski raporla aynı bölüm numaralarını kullanır; böylece karşılaştırma yapılabilir. Ek olarak **Bölüm 3**'te “önceki rapora göre ne aynı / ne değişti” özeti verilmiştir.
 
-> `AI_docs/` (tasarım, plan, görev ledger'ı, inceleme diff'leri) ve `docs/` (bu rapor ve Streamlit rehberi) **çalışma alanıdır, Git'e girmez**. `models/data/` (3,5 GB eğitim verisi) de Git'e girmez.
+> `archive/ai_docs/` (tasarım, plan, görev ledger'ı, inceleme diff'leri) yerel arşivdir, Git'e girmez. `training/data/` (3,5 GB eğitim verisi) de Git'e girmez. `docs/` ve `validation/` artık depoyla birlikte izlenir.
 
 ---
 
@@ -19,9 +25,9 @@ Bu rapor, **mevcut** repodaki her klasörü ve dosyayı tek tek ele alır; kodun
 4. [Kök dosyalar](#4-kök-dosyalar)
 5. [`src/` — çalışan Streamlit uygulaması](#5-src--çalışan-streamlit-uygulaması)
 6. [`models/onnx/` — tek model kaynağı](#6-modelsonnx--tek-model-kaynağı)
-7. [`models/colab/` — eğitim notebook ve scriptleri](#7-modelscolab--eğitim-notebook-ve-scriptleri)
-8. [`models/data/` — eğitim verisi (gitignore)](#8-modelsdata--eğitim-verisi-gitignore)
-9. [`AI_docs/` ve `docs/` — çalışma alanı (gitignore)](#9-ai_docs-ve-docs--çalışma-alanı-gitignore)
+7. [`training/colab/` — eğitim notebook ve scriptleri](#7-trainingcolab--eğitim-notebook-ve-scriptleri)
+8. [`training/data/` — eğitim verisi (gitignore)](#8-trainingdata--eğitim-verisi-gitignore)
+9. [`archive/ai_docs/`, `docs/` ve `validation/` — çalışma alanı](#9-archiveai_docs-docs-ve-validation--çalışma-alanı)
 10. [Eski `seg/v2/`, `datasets/`, `external/`, `runs/` klasörleri](#10-eski-segv2-datasets-external-runs-klasörleri)
 11. [Testler ve doğrulama](#11-testler-ve-doğrulama)
 12. [Özelliklerin kaynağı: nereden geldi, nasıl alındı?](#12-özelliklerin-kaynağı-nereden-geldi-nasıl-alındı)
@@ -50,7 +56,7 @@ Bu repo artık **tek bir ürün hattına** odaklanır:
 
 1. **Çalışan uygulama (`src/`)** — Streamlit arayüzü + çift kademeli ONNX çıkarım + yapılandırma + (kapalı bayraklarla) servisler ve testler.
 2. **Model artefaktları (`models/onnx/`)** — eğitimden çıkan ve üretimde kullanılan iki ONNX dosyası.
-3. **Eğitim kaynakları (`models/colab/`, `models/data/`)** — Colab eğitim notebook/scriptleri ve yerel veri ağacı; uygulama bunları **import etmez**, veri ağacı Git'e girmez.
+3. **Eğitim kaynakları (`training/colab/`, `training/data/`)** — Colab eğitim notebook/scriptleri ve yerel veri ağacı; uygulama bunları **import etmez**, veri ağacı Git'e girmez.
 
 ### Bilinçli kapsam dışı kararlar
 - **Reçete/ilaç/doz yok.** Yalnızca kültürel önlem + yönlendirme + tek kısa sorumluluk reddi (`settings.yaml -> guidance.disclaimer`).
@@ -72,13 +78,14 @@ Bu repo artık **tek bir ürün hattına** odaklanır:
 | `src/ui/` | Streamlit ekranları ve tema | Ekranları ayrı dosyalara böler; `safe_text()` HTML kaçışını tek yerde toplar. |
 | `src/tests/` | Uygulama birim + sözleşme + ONNX duman testleri | Kritik davranışları ve import yan etkisizliğini regresyona karşı korur. |
 | `models/onnx/` | **Tek model kaynağı** (`yolov8_zeytin_seg.onnx`, `efficientnet_classifier.onnx`) | Yeni eğitilmiş modelleri tek yerden dağıtır; eksikse HF'den indirilir. |
-| `models/colab/` | Eğitim notebook/scriptleri | ONNX modellerinin nasıl üretildiğini belgeler; uygulama bunları çalıştırmaz. |
-| `models/data/` | Eğitim verisi (gitignore, ~3,5 GB) | Yerelde eğitim için gerekli; repoya/binirime girmez. |
-| `AI_docs/` | Tasarım, plan, görev defteri, inceleme kayıtları (gitignore) | Karar süreci ve subagent koordinasyonu; commitlenmez. |
-| `docs/` | Bu teknik rapor + Streamlit rehberi (gitignore) | Kullanıcıya/kazıyıcıya güncel durum belgesi; repoya girmez. |
+| `training/colab/` | Eğitim notebook/scriptleri | ONNX modellerinin nasıl üretildiğini belgeler; uygulama bunları çalıştırmaz. |
+| `training/data/` | Eğitim verisi (gitignore, ~3,5 GB) | Yerelde eğitim için gerekli; repoya/binirime girmez. |
+| `archive/ai_docs/` | Tasarım, plan, görev defteri, inceleme kayıtları (gitignore) | Karar süreci ve subagent koordinasyonu; yerel arşivde kalır. |
+| `validation/` | Harici saha görselleri, hata analizi scriptleri ve sonuçları | Raporun doğrulama kanıtlarını tek yerde toplar. |
+| `docs/` | Yarışma raporu, final şekiller, teknik rapor ve rehber | Kullanıcıya/kazıyıcıya güncel durum belgesi; depo ile izlenir. |
 | `requirements.txt` / `requirements-gpu.txt` | saf CPU / bağımsız GPU bağımlılıkları | `onnxruntime` ile `onnxruntime-gpu` aynı ortamda çakışır; iki dosya ayrı sanal ortam içindir. |
 | `run.sh` / `run.bat` | Başlatıcılar | `PYTHONPATH=src` ayarlayıp `streamlit run src/app.py` çalıştırır. |
-| `.gitignore` | Git'e girmeyecekler | `AI_docs/`, `docs/`, `models/data/`, `__pycache__/`, `*.pyc`. |
+| `.gitignore` | Git'e girmeyecekler | `training/data/`, `archive/`, `.venv*/`, `__pycache__/`, `*.pyc`. |
 
 ---
 
@@ -105,7 +112,7 @@ Bu repo artık **tek bir ürün hattına** odaklanır:
 | Yükleme | Import anında model/singleton | **Lazy:** `get_config()`, `get_pipeline()`, servis getter'ları; `import core.pipeline` yan etkisiz |
 | Bağımlılıklar | Tek `requirements.txt` + `requirements-seg.txt` | **`requirements.txt` (CPU)** + **`requirements-gpu.txt` (bağımsız GPU)** |
 | Güvenlik | — | `safe_text()` (`html.escape`) tüm dinamik HTML interpolasyonlarında; `primary_index` sözleşmesi; boş disclaimer fallback |
-| Repo ağacı | `seg/v2/`, `datasets/`, `external/`, `runs/`, `notebooks/`, `docs/results/` | Artık yok; eğitim `models/colab/` + `models/data/` altında; `AI_docs/` ve `docs/` gitignore |
+| Repo ağacı | `seg/v2/`, `datasets/`, `external/`, `runs/`, `notebooks/`, `docs/results/` | Artık yok; eğitim `training/colab/` + `training/data/` altında; `archive/` gitignore, `docs/` ve `validation/` depoda |
 | Test | `app/tests/*` + `seg/v2/tests/*` | `src/tests/` altında **32 test**; ONNX smoke asset/model yoksa temiz skip |
 
 ---
@@ -130,14 +137,17 @@ Windows başlatıcı: aynı sanal ortam aramasını yapar, `set PYTHONPATH=src` 
 
 ## `.gitignore`
 ```
-models/data/
+.venv/
+.venv-gpu/
 __pycache__/
 *.pyc
-AI_docs/
-docs/
+training/data/
+archive/
+OLD/
 ```
-- `models/data/`: 3,5 GB eğitim verisi repoya girmez.
-- `AI_docs/` ve `docs/`: çalışma/tasarım/rapor alanı; **commitlenmez ve push edilmez** (kullanıcı kararı).
+- `training/data/`: 3,5 GB eğitim verisi repoya girmez.
+- `archive/`: eski çalışma notları, web prototipi ve ara çıktılar yerel arşivde kalır.
+- `OLD/`: geçiş süresince eski çalışma alanı ignore edilir (taşıma sonrası silinir).
 - `__pycache__/`, `*.pyc`: çalışma sırasında oluşan Python önbellekleri.
 
 ---
@@ -265,30 +275,31 @@ Yerelde bu iki dosya yoksa `ensure_models_downloaded()` bunları `JoQert/argon-b
 
 ---
 
-## 7. `models/colab/` — eğitim notebook ve scriptleri
+## 7. `training/colab/` — eğitim notebook ve scriptleri
 
 `isolate_leaves.py`, `test_isolate_leaves.py`, `train_classification.py`, `test_train_classification.py`, `train_classification.ipynb`, `train_segmentation.ipynb`: Colab GPU eğitimi ve yaprak izolasyon yardımcıları. Uygulama tarafından **import edilmez**; yalnızca `models/onnx/` çıktılarının kökenini ve eğitim yöntemini belgeler. Eğitim ağacına dokunulmadı.
 
 ---
 
-## 8. `models/data/` — eğitim verisi (gitignore)
+## 8. `training/data/` — eğitim verisi (gitignore)
 
 ~3,5 GB'lık sınıflandırma/segmentasyon veri ağacı (`classification/mite_0001_d1.jpg` gibi örnekler dahil). `.gitignore` ile dışlanır; repoya ve çalıştırılabilir dağıtıma girmez. ONNX smoke testi bu örnek görseli yalnızca **yerelde mevcutsa** kullanır, yoksa temiz skip eder.
 
 ---
 
-## 9. `AI_docs/` ve `docs/` — çalışma alanı (gitignore)
+## 9. `archive/ai_docs/`, `docs/` ve `validation/` — çalışma alanı
 
-- `AI_docs/`: onaylanan tasarım (`uygulama-tasarimi.md`), uygulama planı (`uygulama-plani.md`), görev defteri/ledger (`sdd-ledger.md`), görev brief/report/diff dosyaları, spike/parite denemeleri.
-- `docs/`: **bu detaylı teknik rapor** (`PROJE_DETAYLI_TEKNIK_RAPOR.md`) ve Streamlit kısa kullanım/rehber dosyası (`README.md`).
+- `archive/ai_docs/`: eski tasarım (`uygulama-tasarimi.md`), uygulama planı (`uygulama-plani.md`), görev defteri/ledger (`sdd-ledger.md`), görev brief/report/diff dosyaları, spike/parite denemeleri (yerel arşiv, git dışı).
+- `docs/`: yarışma raporu (`docs/rapor/`), **bu detaylı teknik rapor** (`docs/teknik/PROJE_DETAYLI_TEKNIK_RAPOR.md`), kullanım rehberi (`docs/rehber/README.md`) ve tasarım/plan belgeleri (`docs/superpowers/`).
+- `validation/`: harici görseller (`images/`), hata analizi scriptleri (`scripts/`) ve sonuçları (`results/`).
 
-Her iki klasör de kullanıcı kararıyla Git'e girmez; yerelde kalır.
+`docs/` ve `validation/` depoyla izlenir; `archive/` git dışındadır ve yerelde kalır.
 
 ---
 
 ## 10. Eski `seg/v2/`, `datasets/`, `external/`, `runs/` klasörleri
 
-Eski rapordaki bu araştırma/veri/değerlendirme ağaçları bu repoda **yoktur**. Segmentasyon veri hazırlığı ve eğitimi Colab tarafında (`models/colab/`) yürütülür; sonuçlar `models/onnx/` içindeki iki ONNX dosyasına indirgenmiştir. Dolayısıyla eski raporun `seg/v2/`, `datasets/`, `external/`, `runs/`, `docs/results/` bölümleri güncel durumda geçersizdir.
+Eski rapordaki bu araştırma/veri/değerlendirme ağaçları bu repoda **yoktur**. Segmentasyon veri hazırlığı ve eğitimi Colab tarafında (`training/colab/`) yürütülür; sonuçlar `models/onnx/` içindeki iki ONNX dosyasına indirgenmiştir. Dolayısıyla eski raporun `seg/v2/`, `datasets/`, `external/`, `runs/`, `docs/results/` bölümleri güncel durumda geçersizdir.
 
 ---
 
@@ -326,15 +337,15 @@ Gerçek ONNX duman çalıştırması (yerel `mite_0001_d1.jpg`): 1 yaprak, 1898 
 | Özellik | Kaynak / nasıl elde edildi |
 |---|---|
 | Sınıflandırma sınıfları | Proje hedefi: `healthy / mite (Aceria oleae) / peacock (Spilocaea oleagina)`; ONNX sırası `0,1,2`. |
-| Yeni segmentasyon modeli | Colab GPU eğitimi (`models/colab/train_segmentation.ipynb`), `yolov8_zeytin_seg.onnx`; giriş/çıkış eski üretim modeliyle birebir aynı. |
-| Yeni sınıflandırıcı | Colab GPU eğitimi (`models/colab/train_classification.ipynb`), 4.692 görsel / 4.697 yaprak kırpımı, val_acc `0.9860`, ham logits. |
+| Yeni segmentasyon modeli | Colab GPU eğitimi (`training/colab/train_segmentation.ipynb`), `yolov8_zeytin_seg.onnx`; giriş/çıkış eski üretim modeliyle birebir aynı. |
+| Yeni sınıflandırıcı | Colab GPU eğitimi (`training/colab/train_classification.ipynb`), 4.692 görsel / 4.697 yaprak kırpımı, val_acc `0.9860`, ham logits. |
 | ONNX runtime | PyTorch'u son kullanıcıdan kaldırmak; CPU (`onnxruntime`) ve ayrı GPU (`onnxruntime-gpu`) ortamları. |
 | Model dağıtımı | Yerel `models/onnx/` tek kaynak; eksikse Hugging Face `JoQert/argon-bilig-olive-models`. |
 | Hava verisi | Open-Meteo API (koordinat bazlı önbellek; harita kapalıyken çağrılmaz). |
 | Harita | Folium + OSM/Esri tile (`enable_map=false`). |
 | ESP32 şeması | Firebase REST JSON bekleyen telemetri katmanı (`enable_esp32=false`). |
 | Kültürel önlem metinleri | `settings.yaml -> guidance`, ürün güvenlik kuralı: kimyasal yok, yönlendirme var. |
-| Arayüz/UX kararları | `AI_docs/uygulama-tasarimi.md` ve onaylı `uygulama-plani.md`; tek seviye sidebar, Test & Simülasyon kaldırma, sade Sistem durumu. |
+| Arayüz/UX kararları | `archive/ai_docs/uygulama-tasarimi.md` ve onaylı `uygulama-plani.md`; tek seviye sidebar, Test & Simülasyon kaldırma, sade Sistem durumu. |
 
 ---
 
@@ -384,7 +395,7 @@ Gerçek ONNX duman çalıştırması (yerel `mite_0001_d1.jpg`): 1 yaprak, 1898 
 - **Dağıtım kolaylığı:** saf CPU / ayrı GPU requirements, başlatıcı betikler, 32 test.
 
 ### Eksiler
-- Eğitim/veri ağacı (`models/colab`, `models/data`) repoda yerel kalır; model güncellemesi manuel ONNX kopyasına dayanır.
+- Eğitim/veri ağacı (`training/colab`, `training/data`) repoda yerel kalır; model güncellemesi manuel ONNX kopyasına dayanır.
 - Harita/ESP32 kodları korunmuş ama ürün dışı; bakım yükü düşük olsa da ölü kod riski var.
 - Çalışma zamanı model bütünlük doğrulaması (hash) yok.
 
@@ -395,14 +406,14 @@ Gerçek ONNX duman çalıştırması (yerel `mite_0001_d1.jpg`): 1 yaprak, 1898 
 - **Kimyasal güvenlik:** hiçbir ekranda ilaç, etken madde veya doz önerisi yok; yalnızca kültürel önlem + tarım müdürlüğü/ziraat mühendisi yönlendirmesi + tek disclaimer.
 - **HTML güvenliği:** `settings.yaml` üzerinden kullanıcı düzenlenebilir başlık/önlem/yönlendirme/uyarı metinleri `safe_text()` ile kaçışlanır.
 - **Gizli bilgi:** GitHub erişim token'ı koda, config'e veya commit'e **yazılmamalıdır**; yalnızca push sırasında kimlik doğrulama için kullanılır (paylaşıldıysa sonrasında iptal/rotasyon önerilir).
-- **Veri:** `models/data/` ve `AI_docs/`, `docs/` gitignore ile repodan dışlanır; büyük binary ve yerel çalışma notları sızmaz.
+- **Veri:** `training/data/` ve `archive/` gitignore ile repodan dışlanır; büyük binary ve yerel çalışma notları sızmaz. `docs/` ve `validation/` rapor kanıtı olarak depoda izlenir.
 
 ---
 
 ## 17. Çalıştırma, test ve bakım komutları
 
 ```bash
-cd /home/joqert/Projects/Argon-Bilig
+cd /path/to/Argon-Bilig
 
 # CPU ortamı
 python -m venv .venv
@@ -427,7 +438,7 @@ PYTHONPATH=src streamlit run src/app.py
 cat models/onnx/README.md
 ```
 
-Streamlit için kısa günlük kullanım notları: [`docs/README.md`](README.md).
+Streamlit için kısa günlük kullanım notları: [`docs/rehber/README.md`](README.md).
 
 ---
 
@@ -452,7 +463,7 @@ Streamlit için kısa günlük kullanım notları: [`docs/README.md`](README.md)
 - **Tek seviye sidebar / `st.tabs` yok:** kullanıcı kararıyla sade menü.
 - **Test & Simülasyon kaldırıldı:** ürün akışında yerine sade Sistem durumu özeti.
 - **Ayrı CPU/GPU requirements:** `onnxruntime` ve `onnxruntime-gpu` çakışmaz.
-- **`AI_docs/`, `docs/`, `models/data/` gitignore:** çalışma alanı ve büyük veri repoya gitmesin.
+- **`archive/`, `training/data/` gitignore:** yerel arşiv ve büyük veri repoya gitmesin; `docs/` ve `validation/` raporla birlikte izlenir.
 
 ## Ek B — Dosya envanteri
 
@@ -467,7 +478,7 @@ Streamlit için kısa günlük kullanım notları: [`docs/README.md`](README.md)
 - `README.md`, `requirements.txt`, `requirements-gpu.txt`, `run.sh`, `run.bat`, `.gitignore`.
 
 ### Kaynak / çalışma alanı (Git'e girmez veya uygulama import etmez)
-- `models/colab/*` — eğitim notebook/scriptleri (import edilmez).
-- `models/data/*` — eğitim verisi (gitignore).
-- `AI_docs/*` — tasarım/plan/ledger/inceleme (gitignore).
-- `docs/PROJE_DETAYLI_TEKNIK_RAPOR.md`, `docs/README.md` — bu rapor ve Streamlit rehberi (gitignore).
+- `training/colab/*` — eğitim notebook/scriptleri (depoda, import edilmez).
+- `training/data/*` — eğitim verisi (gitignore).
+- `archive/*` — eski tasarım/plan/ledger/inceleme, web prototipi ve ara çıktılar (gitignore).
+- `docs/rapor/*`, `docs/teknik/*`, `docs/rehber/*`, `validation/*` — rapor, şekiller, doğrulama kanıtları (depoda izlenir).

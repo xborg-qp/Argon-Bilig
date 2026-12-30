@@ -19,11 +19,11 @@ from core.cv_engine import fill_mask_holes, isolate_background
 from core.pipeline import get_pipeline
 from hata_analizi_calistir import pre_fusion_probs
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 EXAMPLES = [
-    ("saglikli_01.jpeg", ROOT / "docs" / "Hata_Analizi_Ornek_1.png",
+    ("saglikli_01.jpeg", ROOT / "validation" / "results" / "Hata_Analizi_Ornek_1.png",
      "Örnek 1 — Füzyonda P→H değişen yaprak (saglikli_01.jpeg)"),
-    ("saglikli_10.jpeg", ROOT / "docs" / "Hata_Analizi_Ornek_2.png",
+    ("saglikli_10.jpeg", ROOT / "validation" / "results" / "Hata_Analizi_Ornek_2.png",
      "Örnek 2 — Füzyon öncesinde de yanlış (saglikli_10.jpeg)"),
 ]
 
@@ -51,7 +51,7 @@ def main():
     plt.rcParams["font.family"] = "DejaVu Sans"
 
     for filename, out, title in EXAMPLES:
-        path = ROOT / "docs" / "Görseller" / filename
+        path = ROOT / "validation" / "images" / filename
         image = cv2.imread(str(path))
         result = pipeline.diagnose(image)
         primary = int(result["primary_index"])

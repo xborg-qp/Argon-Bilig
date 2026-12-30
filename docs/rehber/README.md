@@ -1,12 +1,12 @@
-# 🌿 Argon-Bilig — Streamlit Kullanım Rehberi (`docs/`)
+# 🌿 Argon-Bilig — Streamlit Kullanım Rehberi (`docs/rehber/`)
 
-Bu klasör yerel çalışma alanıdır ve **Git'e girmez**. Detaylı mimari/kod açıklaması için:
-[`PROJE_DETAYLI_TEKNIK_RAPOR.md`](PROJE_DETAYLI_TEKNIK_RAPOR.md).
+Bu rehber depoyla birlikte izlenir. Detaylı mimari/kod açıklaması için:
+[`PROJE_DETAYLI_TEKNIK_RAPOR.md`](../teknik/PROJE_DETAYLI_TEKNIK_RAPOR.md).
 
 ## Hızlı başlatma (CPU)
 
 ```bash
-cd /home/joqert/Projects/Argon-Bilig
+cd /path/to/Argon-Bilig
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt

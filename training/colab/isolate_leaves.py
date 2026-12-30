@@ -16,13 +16,11 @@ from typing import Any
 
 import numpy as np
 
-ROOT = Path(__file__).parent.parent
-DEFAULT_APP_ROOT = Path("/home/joqert/Projects/argon-bilig-aktarım2/Argon-Bilig-repo")
-DEFAULT_ONNX = ROOT / "onnx/yolov8_zeytin_seg.onnx"
-DEFAULT_MANIFEST = (
-    ROOT / "data/datasets/selected/classification/classification_manifest.csv"
-)
-DEFAULT_OUT = ROOT / "data/classification"
+ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_APP_ROOT = ROOT
+DEFAULT_ONNX = ROOT / "models/onnx/yolov8_zeytin_seg.onnx"
+DEFAULT_MANIFEST = ROOT / "training/data/selected/classification/classification_manifest.csv"
+DEFAULT_OUT = ROOT / "training/data/classification"
 
 
 def load_manifest_rows(csv_path: str | Path) -> list[dict[str, str]]:

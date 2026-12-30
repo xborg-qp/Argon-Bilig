@@ -12,14 +12,14 @@ import shutil
 import zipfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "docs" / "Argon_Bilig_Hata_Analizi.docx"
-BACKUP = ROOT / "AI_docs" / "Argon_Bilig_Hata_Analizi_original.docx"
-RESULTS = ROOT / "AI_docs" / "hata_analizi_sonuclari.json"
+ROOT = Path(__file__).resolve().parents[2]
+SRC = ROOT / "validation" / "results" / "Argon_Bilig_Hata_Analizi.docx"
+BACKUP = ROOT / "archive" / "ai_docs" / "Argon_Bilig_Hata_Analizi_original.docx"
+RESULTS = ROOT / "validation" / "results" / "hata_analizi_sonuclari.json"
 IMAGES = [
-    (ROOT / "docs" / "Hata_Analizi_Ornek_1.png",
+    (ROOT / "validation" / "results" / "Hata_Analizi_Ornek_1.png",
      "Örnek 1 — saglikli_01.jpeg: gölge/kenar lezyon işareti, füzyon P → H"),
-    (ROOT / "docs" / "Hata_Analizi_Ornek_2.png",
+    (ROOT / "validation" / "results" / "Hata_Analizi_Ornek_2.png",
      "Örnek 2 — saglikli_10.jpeg: füzyondan önce de yanlış (P), füzyon sonrası H"),
 ]
 
@@ -132,7 +132,7 @@ def main():
 
     tbl_end = xml.find("</w:tbl>") + len("</w:tbl>")
     note = para(
-        "Not: docs/Görseller/ klasöründe 13. sağlıklı fotoğraf (saglikli_05.jpeg) bulunmadığından "
+        "Not: validation/images/ klasöründe 13. sağlıklı fotoğraf (saglikli_05.jpeg) bulunmadığından "
         "yalnızca mevcut 12 dosya çalıştırıldı; 13. satır boş bırakıldı. Bu nedenle tekrar çalıştırma "
         "sonucu 0/13 değil, doğrulanan 12 dosya için 0/12 olarak kaydedildi (tamamı Halkalı Leke).",
         run=RUN_CAPTION, before=60, after=140,

@@ -12,14 +12,14 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src"))
 
 from config.config_manager import get_config  # noqa: E402
 from core.pipeline import get_pipeline  # noqa: E402
 from core.selection import select_primary_result  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "AI_docs" / "hata_analizi_sonuclari.json"
+OUT = ROOT / "validation" / "results" / "hata_analizi_sonuclari.json"
 
 CODE = {"healthy": "S", "peacock": "H", "mite": "P"}
 IDX_TO_TYPE = {0: "healthy", 1: "mite", 2: "peacock"}
@@ -118,7 +118,7 @@ def analyze_photo(pipeline, cfg, path: Path) -> dict:
 def main():
     cfg = get_config()
     pipeline = get_pipeline()
-    paths = sorted((ROOT / "docs" / "Görseller").glob("saglikli_*.jpeg"))
+    paths = sorted((ROOT / "validation" / "images").glob("saglikli_*.jpeg"))
     rows = [analyze_photo(pipeline, cfg, p) for p in paths]
     OUT.write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Analiz edilen: {len(rows)}")
