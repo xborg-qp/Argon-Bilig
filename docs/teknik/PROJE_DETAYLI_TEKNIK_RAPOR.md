@@ -143,11 +143,9 @@ __pycache__/
 *.pyc
 training/data/
 archive/
-OLD/
 ```
 - `training/data/`: 3,5 GB eğitim verisi repoya girmez.
 - `archive/`: eski çalışma notları, web prototipi ve ara çıktılar yerel arşivde kalır.
-- `OLD/`: geçiş süresince eski çalışma alanı ignore edilir (taşıma sonrası silinir).
 - `__pycache__/`, `*.pyc`: çalışma sırasında oluşan Python önbellekleri.
 
 ---
