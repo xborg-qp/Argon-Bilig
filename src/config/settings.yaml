@@ -16,7 +16,7 @@ features:
 # Hugging Face Model Deposu
 # Sistem modelleri local_dir içinde bulamazsa bu repodan otomatik çeker
 huggingface:
-  repo_id: "JoQert/argon-bilig-olive-models"
+  repo_id: "xborg-qp/argon-bilig-olive-models"
   yolo_filename: "yolov8_zeytin_seg.onnx"
   classifier_filename: "efficientnet_classifier.onnx"
   local_dir: "../models/onnx"

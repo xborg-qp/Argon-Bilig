@@ -66,7 +66,7 @@ PYTHONPATH=src streamlit run src/app.py
 | EfficientNet-B0 | `models/onnx/efficientnet_classifier.onnx` | healthy / mite / peacock sınıflandırması |
 
 Model sözleşmeleri, SHA256 kayıtları ve eğitim verisi özeti: [`models/onnx/README.md`](models/onnx/README.md).
-Model dosyaları yerelde yoksa uygulama bunları `JoQert/argon-bilig-olive-models` Hugging Face
+Model dosyaları yerelde yoksa uygulama bunları `xborg-qp/argon-bilig-olive-models` Hugging Face
 deposundan indirir.
 
 ## Arayüz

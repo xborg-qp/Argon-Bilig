@@ -46,7 +46,7 @@ def ensure_models_downloaded(cfg: ConfigManager | None = None) -> None:
     """
     cfg = cfg or get_config()
     hf_cfg = cfg.huggingface_config
-    repo_id = hf_cfg.get("repo_id", "JoQert/argon-bilig-olive-models")
+    repo_id = hf_cfg.get("repo_id", "xborg-qp/argon-bilig-olive-models")
     yolo_file = hf_cfg.get("yolo_filename", "yolov8_seg.onnx")
     clf_file = hf_cfg.get("classifier_filename", "efficientnet.onnx")
 

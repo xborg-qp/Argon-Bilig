@@ -1,5 +1,7 @@
 # Eğitim çıktıları
 
+Hugging Face deposu: https://huggingface.co/xborg-qp/argon-bilig-olive-models
+
 Bu klasör Colab eğitimlerinden gelecek ONNX dosyalarını tutar:
 
 - `yolov8_zeytin_seg.onnx` — kaynak: `../../training/colab/train_segmentation.ipynb`
