@@ -23,12 +23,6 @@ karar destek uygulaması.
 - **Çevrimdışına uygun:** modeller ONNX olarak paketlenmiştir; yoksa Hugging Face deposundan
   otomatik indirilir.
 
-## Ekran görüntüleri
-
-| Teşhis ekranı | Ayarlar ekranı |
-|---|---|
-| ![Teşhis ekranı](docs/rapor/figures/sekil_2_teshis_ekrani.png) | ![Ayarlar ekranı](docs/rapor/figures/sekil_3_ayarlar_arayuzu.png) |
-
 ## Hızlı başlangıç (CPU)
 
 Python 3.11+ önerilir (3.14 ile test edildi). Proje kökünde:
@@ -82,19 +76,6 @@ Yeni modellerin test seti metrikleri, karışıklık matrisleri, PR/F1 eğrileri
 
 Üretici script: `PYTHONPATH=src .venv/bin/python validation/scripts/model_evaluation.py`
 
-## Proje yapısı
-
-```text
-src/          Streamlit uygulaması, çıkarım hattı, servisler ve testler
-models/onnx/  Üretim ONNX modelleri (tek model kaynağı)
-training/     colab/ (eğitim notebook/scriptleri) + data/ (yerel veri, git dışı)
-validation/   images/, scripts/, results/ (harici saha doğrulama ve model değerlendirme)
-docs/         rapor/ (yarışma raporu + şekiller), teknik/, rehber/, superpowers/
-archive/      Eski çalışma notları ve ara çıktılar (yerel arşiv, git dışı)
-```
-
-`training/data/` (eğitim verisi) ve `archive/` depoya dahil değildir.
-
 ## Testler
 
 ```bash
@@ -114,10 +95,7 @@ features:
 
 Kapalı bayraklara ait arayüz öğeleri ve ağ çağrıları çalışmaz.
 
-## Belgeler
+## Bağlantılar
 
-- [Yarışma raporu (PDF)](docs/rapor/Argon-Bilig_2204-A%20Proje%20Raporu.pdf)
-- [Kullanım rehberi](docs/rehber/README.md)
-- [Detaylı teknik rapor](docs/teknik/PROJE_DETAYLI_TEKNIK_RAPOR.md)
 - [Model değerlendirme raporu](validation/results/model_evaluation/README.md)
 - [Model kartı / sözleşmeler](models/onnx/README.md)

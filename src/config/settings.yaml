@@ -4,7 +4,7 @@
 
 app:
   name: "Argon-Bilig"
-  version: "1.0.0-local"
+  version: "1.0.0"
   language: "tr"
   debug: false
 
