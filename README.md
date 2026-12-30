@@ -23,6 +23,12 @@ karar destek uygulaması.
 - **Çevrimdışına uygun:** modeller ONNX olarak paketlenmiştir; yoksa Hugging Face deposundan
   otomatik indirilir.
 
+## Çalışma akışı
+
+![Çift kademeli çıkarım hattı ve karar akış şeması](assets/figures/sekil_1_cikarim_hatti.png)
+
+*Şekil 1. Argon Bilig çift kademeli çıkarım hattı ve karar akış şeması.*
+
 ## Hızlı başlangıç (CPU)
 
 Python 3.11+ önerilir (3.14 ile test edildi). Proje kökünde:
@@ -63,6 +69,13 @@ Model sözleşmeleri, SHA256 kayıtları ve eğitim verisi özeti: [`models/onnx
 Model dosyaları yerelde yoksa uygulama bunları `JoQert/argon-bilig-olive-models` Hugging Face
 deposundan indirir.
 
+## Arayüz
+
+| Teşhis ekranı | Ayarlar ekranı |
+|---|---|
+| ![Teşhis ekranı: yaprak/lezyon segmentasyonu ve RGB(0, 0, 0) zemin izolasyonu](assets/figures/sekil_2_teshis_ekrani.png) | ![Ayarlar ekranı: tek seviye gezinme, sistem durumu ve yapılandırılabilir ayarlar](assets/figures/sekil_3_ayarlar_arayuzu.png) |
+| *Şekil 2. Uygulama teşhis ekranında yaprak/lezyon segmentasyonu ve RGB(0, 0, 0) zemin izolasyonu.* | *Şekil 3. Tek seviye gezinme, sistem durumu ve yapılandırılabilir ayarlar arayüzü.* |
+
 ## Değerlendirme raporu
 
 Yeni modellerin test seti metrikleri, karışıklık matrisleri, PR/F1 eğrileri ve örnek yaprak
@@ -75,6 +88,16 @@ Yeni modellerin test seti metrikleri, karışıklık matrisleri, PR/F1 eğrileri
 | YOLOv8s-seg (mask) | 191 görsel | mAP50 0.8804 · mAP50-95 0.5430 |
 
 Üretici script: `PYTHONPATH=src .venv/bin/python validation/scripts/model_evaluation.py`
+
+
+### Saha hata analizi
+
+| Örnek 1 | Örnek 2 |
+|---|---|
+| ![Sağlıklı saha örneği 1: gölge/kenar lezyon işaretlemesi ve izole kırpım](assets/figures/sekil_4a.png) | ![Sağlıklı saha örneği 2: gölge/kenar lezyon işaretlemesi ve izole kırpım](assets/figures/sekil_4b.png) |
+
+*Şekil 4. Sağlıklı saha örneklerinde (sağlıklı_01 ve sağlıklı_10) gölge/kenar lezyon işaretlemesi ve izole kırpım görüntüleri.*
+Rapor bulgularına göre saha koşullarındaki gölge ve yaprak kenarları yanlış lezyon olarak işaretlenebilir; bu nedenle karmaşık dal ve arka plan içeren görsellerde bağımsız saha doğrulaması gerekir.
 
 ## Testler
 
