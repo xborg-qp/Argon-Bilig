@@ -167,7 +167,7 @@ class TestMultiLeaf(unittest.TestCase):
         self.assertGreater(by_bbox[0]["lesion_confidence"], 0.0)
         self.assertEqual(by_bbox[1]["lesion_confidence"], 0.0)
 
-    def test_visual_lesion_mask_is_clipped_to_leaf_area(self):
+    def test_visual_lesion_mask_is_not_clipped_by_leaf_mask(self):
         proto = np.zeros((32, 160, 160), np.float32)
         box = np.zeros((38, 2), np.float32)
         proto[0, 40:60, 40:60] = 10.0
@@ -197,7 +197,30 @@ class TestMultiLeaf(unittest.TestCase):
             out["lesion_visual_mask"], cv2.bitwise_not(out["leaf_mask"])
         )
         self.assertEqual(int(out["lesion_visual_mask"].max()), 255)
-        self.assertEqual(int(outside_leaf.max()), 0)
+        self.assertGreater(int(outside_leaf.max()), 0)
+
+    def test_leaf_mask_fills_lesion_hole_and_lesion_confidence(self):
+        proto = np.zeros((32, 160, 160), np.float32)
+        box = np.zeros((38, 2), np.float32)
+        proto[0, 20:60, 20:60] = 10.0
+        proto[0, 35:45, 35:45] = 0.0          # yaprak maskesinde delik
+        proto[1, 35:45, 35:45] = 10.0         # delik lezyon maskesiyle dolu
+        box[4, 0] = 0.9                        # yaprak adayı
+        box[0:4, 0] = (160, 160, 160, 160)
+        box[6, 0] = 10.0
+        box[5, 1] = 0.9                        # lezyon adayı
+        box[0:4, 1] = (160, 160, 160, 160)
+        box[7, 1] = 10.0
+        p = OliveDiagnosisPipeline.__new__(OliveDiagnosisPipeline)
+        meta = {
+            "orig_w": 160, "orig_h": 160, "scaled_w": 640, "scaled_h": 640,
+            "pad_x": 0, "pad_y": 0, "scale": 4.0, "target_size": 640,
+        }
+        out = p._parse_yolo_output([box[None], proto[None]], meta)
+        leaf = out["leaves"][0]
+        self.assertEqual(int(leaf["mask"][40, 40]), 255)
+        self.assertEqual(int(out["lesion_mask"][40, 40]), 255)
+        self.assertEqual(leaf["lesion_confidence"], 90.0)
 
     def test_leaf_fusion_uses_local_lesion_confidence(self):
         p = OliveDiagnosisPipeline.__new__(OliveDiagnosisPipeline)
@@ -326,6 +349,34 @@ class TestMultiLeaf(unittest.TestCase):
         self.assertIs(get_pipeline(), p)
         self.assertEqual(get_config().models_dir().name, "onnx")
         self.assertEqual(p.cfg, get_config())
+
+
+class TestClassifyFilledMask(unittest.TestCase):
+    def test_isolated_crop_keeps_lesion_and_severity_uses_filled_mask(self):
+        image = np.full((20, 20, 3), (40, 160, 40), np.uint8)
+        image[8:12, 8:12] = (30, 30, 220)
+        mask = np.zeros((20, 20), np.uint8)
+        mask[2:18, 2:18] = 255
+        lesion = np.zeros((20, 20), np.uint8)
+        lesion[8:12, 8:12] = 255
+        yolo_res = {
+            "leaves": [{"index": 1, "bbox": (0, 0, 20, 20), "mask": mask,
+                        "lesion_confidence": 90.0}],
+            "lesion_mask": lesion,
+        }
+        p = OliveDiagnosisPipeline.__new__(OliveDiagnosisPipeline)
+        captured = {}
+        def fake_eff(isolated, leaf_yolo):
+            captured["isolated"] = isolated
+            captured["yolo"] = leaf_yolo
+            return {"type": "peacock", "confidence": 99.0, "disease": "H",
+                    "guidance": {}, "probabilities": {}}
+        p._execute_efficientnet = fake_eff
+        results = p._classify_leaves(image, yolo_res)
+        self.assertEqual(results[0]["severity"], 6.2)  # 16 / 256 * 100 = 6.25 -> 6.2
+        self.assertTrue(np.array_equal(captured["isolated"][10, 10], image[10, 10]))
+        self.assertTrue(np.all(captured["isolated"][0, 0] == 0))
+        self.assertEqual(captured["yolo"]["lesion_confidence"], 90.0)
 
 
 if __name__ == "__main__":

@@ -16,6 +16,7 @@ from config.config_manager import ConfigManager, get_config
 from core.cv_engine import (
     calculate_severity,
     extract_polygon_and_area,
+    fill_mask_holes,
     isolate_background,
     letterbox_image,
     preprocess_for_classifier,
@@ -263,11 +264,8 @@ class OliveDiagnosisPipeline:
         orig_h = lbox_meta["orig_h"]
         orig_w = lbox_meta["orig_w"]
 
-        leaf_mask = np.zeros((orig_h, orig_w), dtype=np.uint8)
-        for leaf in leaves:
-            leaf_mask = cv2.bitwise_or(leaf_mask, leaf["mask"])
-
         lesion_mask = np.zeros((orig_h, orig_w), dtype=np.uint8)
+        lesion_orig_masks: list[tuple[np.ndarray, float]] = []
         for idx, score in lesion_candidates[:15]:
             coeffs = box_tensor[6:38, idx]
             cx, cy, w, h = box_tensor[0:4, idx] / 4.0
@@ -276,18 +274,7 @@ class OliveDiagnosisPipeline:
             )
             lesion_orig = self._mask_160_to_original(mask_160, lbox_meta)
             lesion_mask = cv2.bitwise_or(lesion_mask, lesion_orig)
-
-            lesion_conf = round(score * 100, 1)
-            for leaf in leaves:
-                if leaf["lesion_confidence"] >= lesion_conf:
-                    continue
-                lx, ly, lw, lh = leaf["bbox"]
-                overlap = cv2.bitwise_and(
-                    lesion_orig[ly : ly + lh, lx : lx + lw],
-                    leaf["mask"][ly : ly + lh, lx : lx + lw],
-                )
-                if np.any(overlap):
-                    leaf["lesion_confidence"] = lesion_conf
+            lesion_orig_masks.append((lesion_orig, score))
 
         lesion_visual_mask = lesion_mask.copy()
         for idx, _ in lesion_visual_candidates[:15]:
@@ -300,13 +287,43 @@ class OliveDiagnosisPipeline:
                 lesion_visual_mask, self._mask_160_to_original(mask_160, lbox_meta)
             )
 
-        lesion_visual_mask = cv2.bitwise_and(lesion_visual_mask, leaf_mask)
+        # Her yaprak için deliksiz birleşik maske: leaf | lesion | visual,
+        # bbox 8 px genişletilip flood-fill ile delikler kapatılır.
+        leaf_mask = np.zeros((orig_h, orig_w), dtype=np.uint8)
+        for leaf in leaves:
+            lx, ly, lw, lh = leaf["bbox"]
+            x0, y0 = max(0, lx - 8), max(0, ly - 8)
+            x1, y1 = min(orig_w, lx + lw + 8), min(orig_h, ly + lh + 8)
+            local = np.zeros((orig_h, orig_w), dtype=np.uint8)
+            local[y0:y1, x0:x1] = (
+                leaf["mask"][y0:y1, x0:x1]
+                | lesion_mask[y0:y1, x0:x1]
+                | lesion_visual_mask[y0:y1, x0:x1]
+            )
+            filled = fill_mask_holes(local)
+            leaf["mask"] = filled
+            leaf["area"] = float(cv2.countNonZero(filled))
+            leaf_mask = cv2.bitwise_or(leaf_mask, filled)
+
+        for lesion_orig, score in lesion_orig_masks:
+            lesion_conf = round(score * 100, 1)
+            for leaf in leaves:
+                if leaf["lesion_confidence"] >= lesion_conf:
+                    continue
+                lx, ly, lw, lh = leaf["bbox"]
+                overlap = cv2.bitwise_and(
+                    lesion_orig[ly : ly + lh, lx : lx + lw],
+                    leaf["mask"][ly : ly + lh, lx : lx + lw],
+                )
+                if np.any(overlap):
+                    leaf["lesion_confidence"] = lesion_conf
 
         has_lesion = bool(lesion_candidates) and bool(np.any(lesion_mask == 255))
 
         leaf_poly, leaf_area = extract_polygon_and_area(leaf_mask)
+        lesion_in_leaf = cv2.bitwise_and(lesion_mask, leaf_mask)
         lesion_poly, lesion_area = (
-            extract_polygon_and_area(lesion_mask) if has_lesion else ([], 0.0)
+            extract_polygon_and_area(lesion_in_leaf) if has_lesion else ([], 0.0)
         )
         severity_ratio = calculate_severity(leaf_area, lesion_area)
 
@@ -430,7 +447,7 @@ class OliveDiagnosisPipeline:
     def _classify_leaves(
         self, image: np.ndarray, yolo_res: dict[str, Any]
     ) -> list[dict[str, Any]]:
-        """Her yaprağı kendi kırpımı ve zemin izolasyonuyla ayrı sınıflandırır."""
+        """Her yaprağı deliksiz birleşik maske ve zemin izolasyonuyla ayrı sınıflandırır."""
         lesion_mask = yolo_res.get("lesion_mask")
         results: list[dict[str, Any]] = []
 
