@@ -67,7 +67,7 @@ Yeni modellerin test seti metrikleri, karışıklık matrisleri ve PR/F1 eğrile
 
 ```bash
 PYTHONPATH=src python -m unittest discover -s src/tests -q
-# 57 test; gerçek örnek/ONNX yoksa smoke testi temiz skip eder
+# 63 test; gerçek örnek/ONNX yoksa smoke testi temiz skip eder
 ```
 
 ## Bayraklar

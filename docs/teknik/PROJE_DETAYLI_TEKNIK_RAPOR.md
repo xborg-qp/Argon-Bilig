@@ -113,7 +113,7 @@ Bu repo artık **tek bir ürün hattına** odaklanır:
 | Bağımlılıklar | Tek `requirements.txt` + `requirements-seg.txt` | **`requirements.txt` (CPU)** + **`requirements-gpu.txt` (bağımsız GPU)** |
 | Güvenlik | — | `safe_text()` (`html.escape`) tüm dinamik HTML interpolasyonlarında; `primary_index` sözleşmesi; boş disclaimer fallback |
 | Repo ağacı | `seg/v2/`, `datasets/`, `external/`, `runs/`, `notebooks/`, `docs/results/` | Artık yok; eğitim `training/colab/` + `training/data/` altında; `archive/` gitignore, `docs/` ve `validation/` depoda |
-| Test | `app/tests/*` + `seg/v2/tests/*` | `src/tests/` altında **57 test**; ONNX smoke asset/model yoksa temiz skip |
+| Test | `app/tests/*` + `seg/v2/tests/*` | `src/tests/` altında **63 test**; ONNX smoke asset/model yoksa temiz skip |
 
 ---
 
@@ -310,7 +310,7 @@ Eski rapordaki bu araştırma/veri/değerlendirme ağaçları bu repoda **yoktur
 
 ## 11. Testler ve doğrulama
 
-`src/tests/` altında **57 test** (unittest):
+`src/tests/` altında **63 test** (unittest):
 
 | Dosya | Koruduğu davranış |
 |---|---|
@@ -330,7 +330,7 @@ Eski rapordaki bu araştırma/veri/değerlendirme ağaçları bu repoda **yoktur
 **Doğrulama komutları ve sonuçları (2026-12-31):**
 ```bash
 PYTHONPATH=src python -m unittest discover -s src/tests -q
-# Ran 57 tests in ~1.8s — OK
+# Ran 63 tests in ~1.8s — OK
 
 bash -n run.sh                                   # OK
 PYTHONPATH=src streamlit run src/app.py --server.headless true --server.port 8501
@@ -370,7 +370,7 @@ Gerçek ONNX duman çalıştırması (yerel `mite_0001_d1.jpg`): 1 yaprak, 1898 
 - Kapalı bayraklar: harita ve ESP32 arayüzü/importu/ağ çağrıları görünmez.
 - Yeni ONNX modelleri `models/onnx/` tek kaynağından, CWD-bağımsız ve lazy yüklenir.
 - Dinamik HTML `safe_text()` ile kaçışlanır; `primary_index` sözleşmesi ve boş disclaimer fallback'i çalışır.
-- 57 test geçiyor; Streamlit başlatılabiliyor; CPU/GPU bağımlılıkları ayrı.
+- 63 test geçiyor; Streamlit başlatılabiliyor; CPU/GPU bağımlılıkları ayrı.
 
 ---
 
@@ -402,7 +402,7 @@ Gerçek ONNX duman çalıştırması (yerel `mite_0001_d1.jpg`): 1 yaprak, 1898 
 - **Lazy yükleme:** `import core.pipeline` yan etkisiz; ilk analizde model hazırlanır.
 - **Sade, kararlı arayüz:** tek seviye menü, gereksiz debug/benchmark/telemetri metni yok.
 - **Güvenlik:** `safe_text()` ile HTML enjeksiyonu kapandı; kapalı bayraklar fail-closed.
-- **Dağıtım kolaylığı:** saf CPU / ayrı GPU requirements, başlatıcı betikler, 57 test.
+- **Dağıtım kolaylığı:** saf CPU / ayrı GPU requirements, başlatıcı betikler, 63 test.
 
 ### Eksiler
 - Eğitim/veri ağacı (`training/colab`, `training/data`) repoda yerel kalır; model güncellemesi manuel ONNX kopyasına dayanır.
@@ -483,7 +483,7 @@ Streamlit için kısa günlük kullanım notları: [`docs/rehber/README.md`](../
 - `src/core/pipeline.py`, `src/core/cv_engine.py`, `src/core/selection.py`, `src/core/model_downloader.py` — çıkarım hattı.
 - `src/services/risk_service.py`, `weather_service.py`, `esp32_service.py`, `historical_archive_service.py`, `__init__.py` — dış veri/kural servisleri.
 - `src/ui/styles.py`, `tab_diagnosis.py`, `tab_settings.py`, `tab_map.py` (kapalı), `__init__.py` — arayüz.
-- `src/tests/*.py` — 57 test.
+- `src/tests/*.py` — 63 test.
 - `models/onnx/yolov8_zeytin_seg.onnx`, `efficientnet_classifier.onnx`, `README.md` — tek model kaynağı.
 - `README.md`, `requirements.txt`, `requirements-gpu.txt`, `run.sh`, `run.bat`, `.gitignore`.
 
