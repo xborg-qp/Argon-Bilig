@@ -58,6 +58,11 @@ Sol sidebar tek seviyedir: **Teşhis / Rehber / Ayarlar**. Altındaki **Arayüz 
 
 Tek kaynak `models/onnx/`: `yolov8_zeytin_seg.onnx` (46 MB) ve `efficientnet_classifier.onnx` (16 MB). Yerelde yoksa uygulama bunları `JoQert/argon-bilig-olive-models` deposundan indirir. Sözleşme ve SHA256 kayıtları: `models/onnx/README.md`.
 
+## Değerlendirme raporu
+
+Yeni modellerin test seti metrikleri, karışıklık matrisleri ve PR/F1 eğrileri:
+[`validation/yeni_model_raporu/README.md`](../../validation/yeni_model_raporu/README.md)
+
 ## Test
 
 ```bash

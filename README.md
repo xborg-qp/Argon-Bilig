@@ -83,6 +83,11 @@ docs/       rapor/, teknik/, rehber/, superpowers/
 archive/    eski çalışma notları, web prototipi, ara çıktılar (yerel, git dışı)
 ```
 
+## Değerlendirme raporu
+
+Yeni ONNX modellerinin test seti sonuçları, eski rapora benzer görseller ve özet:
+[`validation/yeni_model_raporu/README.md`](validation/yeni_model_raporu/README.md)
+
 ## Testler
 
 ```bash
