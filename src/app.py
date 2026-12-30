@@ -90,6 +90,13 @@ with st.sidebar:
         ["Teşhis", "Rehber", "Ayarlar"],
         label_visibility="collapsed",
     )
+    version = st.radio(
+        "Arayüz sürümü",
+        ["v1", "v2"],
+        format_func=lambda v: "v1 — Rapor düzeni" if v == "v1" else "v2 — Gelişmiş görünüm",
+        key="ui_version",
+        horizontal=True,
+    )
     st.markdown("---")
     st.markdown(f"**{cfg.active_cultivar.get('name', 'Gemlik (Trilye)')}**")
 
@@ -101,7 +108,12 @@ with st.sidebar:
 
 if page == "Teşhis":
     pipeline = _cached_pipeline()
-    tab_diagnosis.render(cfg, pipeline)
+    if version == "v2":
+        from ui import tab_diagnosis_v2
+
+        tab_diagnosis_v2.render(cfg, pipeline)
+    else:
+        tab_diagnosis.render(cfg, pipeline)
 elif page == "Rehber":
     _render_rehber(cfg)
     if cfg.feature_enabled("enable_map"):

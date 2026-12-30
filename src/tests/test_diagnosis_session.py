@@ -98,7 +98,8 @@ class DiagnosisSessionTests(unittest.TestCase):
         with patch("core.pipeline.OliveDiagnosisPipeline.diagnose", side_effect=_fake_diagnose) as mocked:
             at = self._app()
             at.button[0].click().run()
-            at.radio[0].set_value(2).run()
+            leaf_radio = [r for r in at.radio if r.label == "Detaylı incelemek için yaprak"][0]
+            leaf_radio.set_value(2).run()
             at.button[0].click().run()
             leaf_radios = [r for r in at.radio if r.label == "Detaylı incelemek için yaprak"]
             self.assertEqual(leaf_radios[0].value, 2, "Yeniden analiz seçili yaprağı sıfırlamamalı")

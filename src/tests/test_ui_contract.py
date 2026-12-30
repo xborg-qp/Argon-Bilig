@@ -9,7 +9,7 @@ class UIContractTests(unittest.TestCase):
     def test_single_level_sidebar_navigation(self):
         src = APP.read_text(encoding="utf-8")
         self.assertNotIn("st.tabs(", src)
-        for label in ("Teşhis", "Rehber", "Ayarlar"):
+        for label in ("Teşhis", "Rehber", "Ayarlar", "Arayüz sürümü"):
             self.assertIn(label, src)
 
     def test_no_dev_or_test_ui(self):
@@ -71,7 +71,13 @@ class UIContractTests(unittest.TestCase):
         self.assertIn("&quot;q&quot;", escaped)
 
     def test_dynamic_html_uses_safe_text(self):
-        for p in [APP, UI / "tab_diagnosis.py", UI / "tab_settings.py"]:
+        for p in [
+            APP,
+            UI / "tab_diagnosis.py",
+            UI / "tab_settings.py",
+            UI / "tab_diagnosis_v2.py",
+            UI / "diagnosis_v2_helpers.py",
+        ]:
             src = p.read_text(encoding="utf-8")
             self.assertIn("safe_text(", src, p.name)
         diagnosis = (UI / "tab_diagnosis.py").read_text(encoding="utf-8")
